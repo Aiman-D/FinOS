@@ -1,0 +1,25 @@
+{
+  "generated_at": "2026-06-26T09:00:00+00:00",
+  "user_id": "11111111-1111-4111-8111-111111111111",
+  "tables": {
+    "accounts": 5,
+    "transactions": 98,
+    "holdings": 7,
+    "loans": 2,
+    "goals": 4,
+    "tax_events": 3
+  },
+  "copy_order": [
+    "accounts",
+    "transactions",
+    "holdings",
+    "loans",
+    "goals",
+    "tax_events"
+  ],
+  "notes": [
+    "All rupee-denominated values are INR.",
+    "The 2026-06-25 Zomato transaction seeds the 2am unusual charge demo scenario.",
+    "Data is deterministic; rerunning the script produces stable IDs and amounts."
+  ]
+}

@@ -1,0 +1,12 @@
+node_modules/
+cdk.out/
+dist/
+__pycache__/
+*.py[cod]
+*.js
+*.d.ts
+!.eslintrc.js
+.DS_Store
+.env
+.env.*
+coverage/
