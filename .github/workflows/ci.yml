@@ -1,0 +1,31 @@
+name: FinOS Quality Gate
+
+on:
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+        cache: 'pip'
+        
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -e .
+        
+    - name: Run Smoke Suite Eval
+      env:
+        ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        # Expose other mock keys as needed for the runner
+      run: |
+        # This executes the 50-case subset to gate PRs
+        # Exits with status 1 if pass rate < 80%
+        python evals/runner.py --smoke

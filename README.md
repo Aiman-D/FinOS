@@ -2,6 +2,16 @@
 
 FinOS is an autonomous multi-agent financial operating system for Indian retail investors.
 
+## Deployment & Beta Onboarding (Phase 5)
+FinOS has been fully implemented with its 5 core agents, the Redshift/RDS data pipeline, the React Frontend, the Push Layer (WhatsApp/SES), and the Evals CI/CD gate.
+
+### Beta Onboarding Checklist
+1. **Infrastructure**: Deploy the CDK stack in AWS.
+2. **Environment Variables**: Populate `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `SES_REGION`, and your database URLs in AWS Secrets Manager.
+3. **Frontend**: The React app should be hosted on AWS Amplify or Vercel. Connect it to the FastAPI backend URL.
+4. **Initial Data Load**: Run the seeder scripts to populate `accounts`, `holdings`, `goals`, etc. for the beta users.
+5. **Observability**: Monitor the LangSmith traces and the `agent_runs` table in Redshift to continuously improve the agents' factual accuracy!
+
 ## Current Scope
 
 Phase 1, Steps 1-2 scaffold the AWS foundation and database schemas:
