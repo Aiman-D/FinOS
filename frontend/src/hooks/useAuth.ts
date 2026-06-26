@@ -1,0 +1,50 @@
+import { useState, useEffect } from 'react';
+
+export const useAuth = () => {
+  const [token, setToken] = useState<string | null>(localStorage.getItem('token'));
+  const [userId, setUserId] = useState<string | null>(localStorage.getItem('user_id'));
+
+  useEffect(() => {
+    if (token) {
+      localStorage.setItem('token', token);
+    } else {
+      localStorage.removeItem('token');
+    }
+  }, [token]);
+
+  useEffect(() => {
+    if (userId) {
+      localStorage.setItem('user_id', userId);
+    } else {
+      localStorage.removeItem('user_id');
+    }
+  }, [userId]);
+
+  const login = async (id: string, pass: string) => {
+    try {
+      // Stub for actual API call to /auth/login
+      const res = await fetch('http://localhost:8000/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ username: id, password: pass }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setToken(data.access_token);
+        setUserId(id);
+        return true;
+      }
+      return false;
+    } catch (e) {
+      console.error(e);
+      return false;
+    }
+  };
+
+  const logout = () => {
+    setToken(null);
+    setUserId(null);
+  };
+
+  return { token, userId, login, logout, isAuthenticated: !!token };
+};
