@@ -18,6 +18,7 @@ Phase 1, Steps 1-2 scaffold the AWS foundation and database schemas:
 - Redshift warehouse migration scripts
 - RDS PostgreSQL pgvector memory migration scripts
 - Deterministic mock Indian financial data seeder for one test user
+- Typed NSE quote client and Redshift holdings price updater
 
 ## Commands
 
@@ -26,4 +27,5 @@ npm install
 npm run build
 npm run synth
 python3 scripts/seed_mock_data.py
+PYTHONPATH=src python3 scripts/update_nse_prices.py --user-id 11111111-1111-4111-8111-111111111111 --symbols HDFCBANK RELIANCE --dry-run
 ```

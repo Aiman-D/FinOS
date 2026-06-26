@@ -3,6 +3,7 @@ cdk.out/
 dist/
 __pycache__/
 *.py[cod]
+.venv/
 *.js
 *.d.ts
 !.eslintrc.js

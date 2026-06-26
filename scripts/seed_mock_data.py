@@ -5,9 +5,9 @@ from __future__ import annotations
 
 import csv
 import json
-from dataclasses import dataclass, asdict
-from datetime import date, datetime, time, timedelta, timezone
-from decimal import Decimal, ROUND_HALF_UP
+from dataclasses import asdict, dataclass
+from datetime import UTC, date, datetime, time, timedelta
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 from random import Random
 from uuid import UUID, uuid5
@@ -16,7 +16,7 @@ ROOT_DIR = Path(__file__).resolve().parents[1]
 OUTPUT_DIR = ROOT_DIR / "data" / "mock"
 NAMESPACE = UUID("7d6be8ac-9f72-4f9b-9ee4-5c8e1a4fd1d5")
 USER_ID = "11111111-1111-4111-8111-111111111111"
-NOW = datetime(2026, 6, 26, 9, 0, tzinfo=timezone.utc)
+NOW = datetime(2026, 6, 26, 9, 0, tzinfo=UTC)
 TODAY = NOW.date()
 INR = "INR"
 
@@ -42,7 +42,7 @@ def stable_id(prefix: str, *parts: object) -> str:
 
 
 def iso_dt(day: date, hour: int, minute: int = 0) -> str:
-    return datetime.combine(day, time(hour, minute), tzinfo=timezone.utc).isoformat()
+    return datetime.combine(day, time(hour, minute), tzinfo=UTC).isoformat()
 
 
 @dataclass(frozen=True)
@@ -126,17 +126,59 @@ class TaxEvent:
 
 def build_accounts() -> list[Account]:
     return [
-        Account(stable_id("account", "hdfc-savings"), USER_ID, "bank", "HDFC Bank Savings", money("246750.35"), INR, NOW.isoformat()),
-        Account(stable_id("account", "icici-salary"), USER_ID, "bank", "ICICI Salary Account", money("98420.10"), INR, NOW.isoformat()),
-        Account(stable_id("account", "zerodha"), USER_ID, "investment", "Zerodha", money("1362600.00"), INR, NOW.isoformat()),
-        Account(stable_id("account", "sbi-home-loan"), USER_ID, "loan", "SBI Home Loan", money("-3825000.00"), INR, NOW.isoformat()),
-        Account(stable_id("account", "hdfc-credit-card"), USER_ID, "credit_card", "HDFC Regalia Credit Card", money("-68420.00"), INR, NOW.isoformat()),
+        Account(
+            stable_id("account", "hdfc-savings"),
+            USER_ID,
+            "bank",
+            "HDFC Bank Savings",
+            money("246750.35"),
+            INR,
+            NOW.isoformat(),
+        ),
+        Account(
+            stable_id("account", "icici-salary"),
+            USER_ID,
+            "bank",
+            "ICICI Salary Account",
+            money("98420.10"),
+            INR,
+            NOW.isoformat(),
+        ),
+        Account(
+            stable_id("account", "zerodha"),
+            USER_ID,
+            "investment",
+            "Zerodha",
+            money("1362600.00"),
+            INR,
+            NOW.isoformat(),
+        ),
+        Account(
+            stable_id("account", "sbi-home-loan"),
+            USER_ID,
+            "loan",
+            "SBI Home Loan",
+            money("-3825000.00"),
+            INR,
+            NOW.isoformat(),
+        ),
+        Account(
+            stable_id("account", "hdfc-credit-card"),
+            USER_ID,
+            "credit_card",
+            "HDFC Regalia Credit Card",
+            money("-68420.00"),
+            INR,
+            NOW.isoformat(),
+        ),
     ]
 
 
 def build_transactions(accounts: list[Account]) -> list[Transaction]:
     random = Random(20260626)
-    bank_account_id = next(account.id for account in accounts if account.institution == "HDFC Bank Savings")
+    bank_account_id = next(
+        account.id for account in accounts if account.institution == "HDFC Bank Savings"
+    )
     credit_card_id = next(account.id for account in accounts if account.type == "credit_card")
     transactions: list[Transaction] = []
     merchants = [
@@ -220,7 +262,11 @@ def build_transactions(accounts: list[Account]) -> list[Transaction]:
             merchant, category, base_amount, hour = random.choice(merchants)
             jitter = Decimal(str(random.uniform(0.65, 1.55)))
             amount = money(base_amount * jitter)
-            account_id = credit_card_id if category in {"food", "shopping", "entertainment"} else bank_account_id
+            account_id = (
+                credit_card_id
+                if category in {"food", "shopping", "entertainment"}
+                else bank_account_id
+            )
             transactions.append(
                 Transaction(
                     stable_id("txn", merchant, day, len(transactions)),
@@ -311,13 +357,14 @@ def build_holdings() -> list[Holding]:
         ("JUNIORBEES", "NSE", "420", "515.00", "624.25"),
     ]
     market_values = [
-        quantity(qty) * price(current_price)
-        for _, _, qty, _, current_price in raw_holdings
+        quantity(qty) * price(current_price) for _, _, qty, _, current_price in raw_holdings
     ]
     total_value = sum(market_values, Decimal("0"))
     holdings: list[Holding] = []
 
-    for (ticker, exchange, raw_qty, raw_avg_cost, raw_current_price), market_value in zip(raw_holdings, market_values):
+    for (ticker, exchange, raw_qty, raw_avg_cost, raw_current_price), market_value in zip(
+        raw_holdings, market_values, strict=True
+    ):
         qty = quantity(raw_qty)
         avg_cost = price(raw_avg_cost)
         current_price = price(raw_current_price)
@@ -371,10 +418,50 @@ def build_loans() -> list[Loan]:
 
 def build_goals() -> list[Goal]:
     return [
-        Goal(stable_id("goal", "goa-trip"), USER_ID, "Goa trip", money("180000.00"), "2026-09-30", money("96500.00"), money("25000.00"), 3, "active"),
-        Goal(stable_id("goal", "house-down-payment"), USER_ID, "House down payment", money("2500000.00"), "2028-12-31", money("816000.00"), money("55000.00"), 1, "active"),
-        Goal(stable_id("goal", "emergency-fund"), USER_ID, "Emergency fund", money("900000.00"), "2027-03-31", money("642000.00"), money("30000.00"), 2, "active"),
-        Goal(stable_id("goal", "parents-health"), USER_ID, "Parents health buffer", money("500000.00"), "2027-12-31", money("145000.00"), money("12000.00"), 2, "active"),
+        Goal(
+            stable_id("goal", "goa-trip"),
+            USER_ID,
+            "Goa trip",
+            money("180000.00"),
+            "2026-09-30",
+            money("96500.00"),
+            money("25000.00"),
+            3,
+            "active",
+        ),
+        Goal(
+            stable_id("goal", "house-down-payment"),
+            USER_ID,
+            "House down payment",
+            money("2500000.00"),
+            "2028-12-31",
+            money("816000.00"),
+            money("55000.00"),
+            1,
+            "active",
+        ),
+        Goal(
+            stable_id("goal", "emergency-fund"),
+            USER_ID,
+            "Emergency fund",
+            money("900000.00"),
+            "2027-03-31",
+            money("642000.00"),
+            money("30000.00"),
+            2,
+            "active",
+        ),
+        Goal(
+            stable_id("goal", "parents-health"),
+            USER_ID,
+            "Parents health buffer",
+            money("500000.00"),
+            "2027-12-31",
+            money("145000.00"),
+            money("12000.00"),
+            2,
+            "active",
+        ),
     ]
 
 

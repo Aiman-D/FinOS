@@ -1,0 +1,12 @@
+README.md
+pyproject.toml
+src/finos/__init__.py
+src/finos.egg-info/PKG-INFO
+src/finos.egg-info/SOURCES.txt
+src/finos.egg-info/dependency_links.txt
+src/finos.egg-info/requires.txt
+src/finos.egg-info/top_level.txt
+src/finos/data/__init__.py
+src/finos/data/nse_client.py
+src/lambda/agent-runner/index.py
+tests/test_nse_client.py
