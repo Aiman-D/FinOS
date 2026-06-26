@@ -1,0 +1,76 @@
+"""Portfolio Agent."""
+
+from langchain_core.messages import SystemMessage
+from langchain_core.tools import tool
+
+from finos.agents.base import AgentState, get_llm
+from finos.tools import portfolio
+
+
+@tool
+def get_prices(user_id: str) -> list[dict]:
+    """Fetch current portfolio holdings and prices for a user."""
+    return [h.model_dump() for h in portfolio.get_prices(user_id)]
+
+
+@tool
+def compute_drift(user_id: str, target_allocations: dict[str, float]) -> list[dict]:
+    """Compare current allocation versus target allocation."""
+    return [d.model_dump() for d in portfolio.compute_drift(user_id, target_allocations)]
+
+
+@tool
+def rebalance_calc(user_id: str, target_allocations: dict[str, float]) -> list[dict]:
+    """Calculate buy/sell quantities to reset allocation to targets."""
+    return [r.model_dump() for r in portfolio.rebalance_calc(user_id, target_allocations)]
+
+
+@tool
+def get_xirr(user_id: str) -> float:
+    """Calculate the Extended Internal Rate of Return (XIRR) for the portfolio."""
+    return portfolio.get_xirr(user_id)
+
+
+@tool
+def compare_benchmark(user_id: str) -> dict:
+    """Compare portfolio return against a fixed benchmark (Nifty 50)."""
+    return portfolio.compare_benchmark(user_id).model_dump()
+
+
+PORTFOLIO_TOOLS = [
+    get_prices,
+    compute_drift,
+    rebalance_calc,
+    get_xirr,
+    compare_benchmark,
+]
+
+portfolio_llm = get_llm().bind_tools(PORTFOLIO_TOOLS)
+
+
+def portfolio_node(state: AgentState) -> dict:
+    """LangGraph node for the Portfolio Agent."""
+    system_msg = SystemMessage(
+        content=(
+            "You are the FinOS Portfolio Agent. Your job is to analyze the user's investment portfolio, "
+            "compute drift, suggest rebalancing, and track performance. "
+            f"The current user's ID is {state.user_id}. Always use this user_id when calling tools. "
+            "Never execute actual trades. Explain financial concepts in Indian context (₹, Lakhs, Crores, NSE)."
+        )
+    )
+    
+    # We pass the system message + memory context + existing messages
+    context_msgs = []
+    if state.memory_context:
+        context_msgs = [
+            SystemMessage(content=f"User Memory/Context:\n{'- ' + chr(10).join(state.memory_context)}")
+        ]
+        
+    messages = [system_msg] + context_msgs + state.messages
+    response = portfolio_llm.invoke(messages)
+    
+    # Return updated state
+    return {
+        "messages": [response],
+        "agents_fired": ["portfolio_agent"]
+    }

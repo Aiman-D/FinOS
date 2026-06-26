@@ -10,7 +10,12 @@ dependencies = [
   "fastapi>=0.111.0",
   "uvicorn>=0.30.0",
   "pyjwt>=2.8.0",
-  "pydantic-settings>=2.3.0"
+  "pydantic-settings>=2.3.0",
+  "langgraph>=0.1.1",
+  "langchain-core>=0.2.1",
+  "langchain-anthropic>=0.1.15",
+  "psycopg2-binary>=2.9.9",
+  "pgvector>=0.2.5"
 ]
 
 [project.optional-dependencies]
