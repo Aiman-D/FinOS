@@ -15,7 +15,8 @@ dependencies = [
   "langchain-core>=0.2.1",
   "langchain-anthropic>=0.1.15",
   "psycopg2-binary>=2.9.9",
-  "pgvector>=0.2.5"
+  "pgvector>=0.2.5",
+  "twilio>=9.0.0"
 ]
 
 [project.optional-dependencies]
