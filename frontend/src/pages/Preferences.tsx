@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 
-import { Bell, Mail, MessageCircle, Moon, ShieldAlert } from 'lucide-react';
+import { Bell, Mail, MessageCircle, Moon, ShieldAlert, Sparkles } from 'lucide-react';
 
 export const Preferences: React.FC = () => {
   const [preferences, setPreferences] = useState({
@@ -20,11 +20,15 @@ export const Preferences: React.FC = () => {
       enabled: true,
       start: '22:00',
       end: '08:00',
-    }
+    },
+    autopilot: false
   });
 
-  const handleToggle = (category: 'agents' | 'channels', key: string) => {
+  const handleToggle = (category: 'agents' | 'channels' | 'root', key: string) => {
     setPreferences(prev => {
+      if (category === 'root') {
+        return { ...prev, [key]: !(prev as any)[key] };
+      }
       const cat = prev[category] as any;
       return {
         ...prev,
@@ -52,6 +56,27 @@ export const Preferences: React.FC = () => {
           <h1 className="text-3xl font-semibold text-white tracking-tight mb-1">Push Preferences</h1>
           <p className="text-secondaryText text-sm">Control how and when FinOS interrupts you.</p>
         </header>
+
+        {/* Autopilot Mode */}
+        <div className="glass-panel p-6">
+          <div className="flex items-start justify-between">
+            <div>
+              <h2 className="text-sm font-medium text-white flex items-center gap-2">
+                <Sparkles size={16} className="text-[#3b82f6]" />
+                Autopilot Mode
+              </h2>
+              <p className="text-xs text-secondaryText mt-1 max-w-xl">
+                When enabled, FinOS will automatically calculate the mathematical yield maximum across conflicting tradeoffs and execute the optimal strategy.
+              </p>
+            </div>
+            <ToggleSwitch active={preferences.autopilot} onClick={() => handleToggle('root', 'autopilot')} />
+          </div>
+          {preferences.autopilot && (
+            <div className="mt-4 p-3 bg-[#3b82f6]/10 border border-[#3b82f6]/20 rounded-lg text-[#3b82f6] text-xs">
+              <strong>Warning:</strong> Autopilot is active. The system will prioritize Net Worth Maximization autonomously.
+            </div>
+          )}
+        </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
           {/* Agent Permissions */}

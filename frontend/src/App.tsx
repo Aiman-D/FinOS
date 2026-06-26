@@ -1,18 +1,21 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { Login } from './pages/Login';
 import { Dashboard } from './pages/Dashboard';
-import { Chat } from './pages/Chat';
+import { Companion } from './pages/Companion';
 import { Preferences } from './pages/Preferences';
 import { Evals } from './pages/Evals';
 
 import { ToastContainer } from './components/Toast';
+
+import { SystemCopilot } from './components/SystemCopilot';
 
 // A simple layout wrapper for authenticated routes
 const AppLayout = ({ children }: { children: React.ReactNode }) => {
   return (
     <div className="min-h-screen bg-background text-primaryText flex font-sans">
       <ToastContainer />
+      <SystemCopilot />
       {/* Sidebar navigation could go here */}
       <nav className="w-16 md:w-64 border-r border-border flex flex-col bg-[#0a0a0a]">
         <div className="h-16 border-b border-border flex items-center justify-center md:justify-start md:px-6">
@@ -45,16 +48,18 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => {
   );
 };
 
+import { Landing } from './pages/Landing';
+
 export default function App() {
   return (
     <Router>
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/dashboard" element={<AppLayout><Dashboard /></AppLayout>} />
-        <Route path="/chat" element={<AppLayout><Chat /></AppLayout>} />
+        <Route path="/chat" element={<AppLayout><Companion /></AppLayout>} />
         <Route path="/preferences" element={<AppLayout><Preferences /></AppLayout>} />
         <Route path="/evals" element={<AppLayout><Evals /></AppLayout>} />
-        <Route path="/" element={<Navigate to="/dashboard" replace />} />
+        <Route path="/" element={<Landing />} />
       </Routes>
     </Router>
   );
