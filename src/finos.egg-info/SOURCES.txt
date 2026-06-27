@@ -6,7 +6,17 @@ src/finos.egg-info/SOURCES.txt
 src/finos.egg-info/dependency_links.txt
 src/finos.egg-info/requires.txt
 src/finos.egg-info/top_level.txt
+src/finos/api/__init__.py
+src/finos/api/agent.py
+src/finos/api/auth.py
+src/finos/api/main.py
 src/finos/data/__init__.py
 src/finos/data/nse_client.py
+src/finos/tools/db.py
+src/finos/tools/debt.py
+src/finos/tools/goals.py
+src/finos/tools/portfolio.py
+src/finos/tools/spend.py
+src/finos/tools/tax.py
 src/lambda/agent-runner/index.py
 tests/test_nse_client.py
