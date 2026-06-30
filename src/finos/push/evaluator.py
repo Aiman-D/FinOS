@@ -101,10 +101,10 @@ def evaluate_user(user_id: str):
         
     return None
 
-def lambda_handler(event, context):
-    """AWS Lambda entry point for EventBridge cron."""
+def vercel_cron_handler(request=None):
+    """Vercel Cron / Generic HTTP entry point for nightly evaluation."""
     # In a real app, we iterate over all active users in the DB.
     # For now, we hardcode the test user.
     user_id = "user_123"
     evaluate_user(user_id)
-    return {"statusCode": 200, "body": "Evaluation complete."}
+    return {"status": "success", "message": "Evaluation complete."}

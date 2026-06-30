@@ -1,12 +1,12 @@
 """AWS SES Email Integration."""
 
 import os
-import boto3
+import resend
 from datetime import datetime, timezone
 from finos.push.whatsapp import log_push
 
-SES_REGION = os.getenv("SES_REGION", "ap-south-1")
-SES_FROM_EMAIL = os.getenv("SES_FROM_EMAIL", "hello@finos.ai")
+resend.api_key = os.getenv("RESEND_API_KEY")
+FROM_EMAIL = os.getenv("FROM_EMAIL", "hello@finos.ai")
 
 def generate_digest_html(user_name: str, net_worth_delta: str, insights: list[str], action_items: list[str]) -> str:
     """Generate the HTML template for the weekly Sunday digest."""
@@ -57,31 +57,24 @@ def generate_digest_html(user_name: str, net_worth_delta: str, insights: list[st
     """
 
 def send_weekly_digest(user_id: str, to_email: str, user_name: str, net_worth_delta: str, insights: list[str], action_items: list[str]) -> bool:
-    """Send the weekly digest via AWS SES."""
+    """Send the weekly digest via Resend."""
     html_body = generate_digest_html(user_name, net_worth_delta, insights, action_items)
     subject = "Your FinOS Weekly Digest"
     
     try:
-        # Check if we should actually call boto3
-        if os.getenv("AWS_ACCESS_KEY_ID"):
-            client = boto3.client('ses', region_name=SES_REGION)
-            response = client.send_email(
-                Destination={'ToAddresses': [to_email]},
-                Message={
-                    'Body': {
-                        'Html': {'Charset': "UTF-8", 'Data': html_body},
-                        'Text': {'Charset': "UTF-8", 'Data': "Please view this email in an HTML compatible client."}
-                    },
-                    'Subject': {'Charset': "UTF-8", 'Data': subject},
-                },
-                Source=SES_FROM_EMAIL
-            )
-            print(f"Email sent! Message ID: {response['MessageId']}")
+        if os.getenv("RESEND_API_KEY"):
+            response = resend.Emails.send({
+                "from": FROM_EMAIL,
+                "to": to_email,
+                "subject": subject,
+                "html": html_body
+            })
+            print(f"Email sent! Message ID: {response['id']}")
         else:
             print(f"[MOCK EMAIL to {to_email}] Subject: {subject}")
             
         log_push(user_id, "email", "supervisor", "Weekly Digest Sent")
         return True
     except Exception as exc:
-        print(f"SES Error: {exc}")
+        print(f"Resend Error: {exc}")
         return False

@@ -1,6 +1,11 @@
 # FinOS 
 **Your CFO that finds you before you need it.**
 
+![Python 3.11](https://img.shields.io/badge/Python-3.11-blue.svg?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.111-009688.svg?logo=fastapi&logoColor=white)
+![React](https://img.shields.io/badge/React-18-61DAFB.svg?logo=react&logoColor=black)
+![License](https://img.shields.io/badge/License-MIT-green.svg)
+![100% Free Stack](https://img.shields.io/badge/Stack-100%25_Free-brightgreen.svg)
 FinOS is an autonomous, multi-agent financial operating system designed for Indian retail investors (architected to be extensible to US markets later). It is not just a passive dashboard—it is a proactive financial co-pilot that monitors your wealth 24/7. When an anomaly is detected, an opportunity arises, or a goal is at risk, FinOS proactively reaches out to you via WhatsApp, Email, or Web Push before you even think to check your accounts.
 
 ---
@@ -18,8 +23,8 @@ Traditional apps expect you to log in, read charts, and make decisions. FinOS re
 - **AI / LLM Orchestration**: Python 3.11, LangGraph, Pydantic v2 (Strictly typed inputs/outputs), Claude/GPT models.
 - **Backend**: FastAPI, WebSockets (Real-time updates), SSE (Server-Sent Events for streaming chat).
 - **Frontend**: React 18, Vite, TypeScript, Tailwind CSS (Custom Dark Mode), Recharts, Framer Motion.
-- **Data**: AWS Redshift (Warehouse), PostgreSQL with `pgvector` (Memory Agent), NSE API (Indian stock prices).
-- **Push Layer**: Twilio (WhatsApp Business API), AWS SES (Email), Web Push (Toast).
+- **Data**: PostgreSQL (Neon/Supabase) with `pgvector` for both the data warehouse and Memory Agent.
+- **Push Layer**: Twilio (WhatsApp Business API), Resend (Email), Web Push (Toast).
 - **Observability & CI/CD**: Custom Eval Harness (Judge Model scoring Factual Accuracy & Hallucinations), GitHub Actions (PR Gate requires > 80% pass rate).
 
 ---
@@ -40,7 +45,8 @@ Traditional apps expect you to log in, read charts, and make decisions. FinOS re
 ### 1. Environment Variables
 You need API keys to run the AI and push mechanics. However, **you can set this up for free** for a hobby project:
 - **LLM**: You can get an API key from Anthropic (Claude) or use Groq (`https://console.groq.com/`) for completely free, blazing-fast LLaMA 3 models.
-- **Database**: Instead of expensive AWS Redshift/RDS, use **Neon** (`neon.tech`) or **Supabase** (`supabase.com`) for a completely free Serverless Postgres database with `pgvector` built-in.
+- **Database**: We use Postgres for everything! Use **Neon** (`neon.tech`) or **Supabase** (`supabase.com`) for a completely free Serverless Postgres database with `pgvector` built-in.
+- **Email**: Use **Resend** (`resend.com`). They provide a generous free tier for sending emails without a credit card.
 - **WhatsApp**: Use **Twilio** (`twilio.com`). They provide a free trial account with a Sandbox WhatsApp number.
 
 Copy `.env.example` to `.env.local` and fill in your keys:
