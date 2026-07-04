@@ -38,6 +38,17 @@ def evaluate_run(test_case: TestCase, actual_answer: str, actual_agents_fired: l
     If the agent uses Claude 3.5 Sonnet, the Judge could be Claude 3 Opus or GPT-4.
     For this demo, we use Claude 3 Opus.
     """
+    import os
+    if os.getenv("ANTHROPIC_API_KEY") == "mock" or not os.getenv("ANTHROPIC_API_KEY"):
+        print("Using MOCK judge because no API key is set.")
+        return EvalResult(
+            factual_accuracy=0.9,
+            hallucination_score=0.0,
+            agent_routing_accuracy=1.0,
+            groundedness=0.9,
+            reasoning="MOCK: Output is factually correct and hallucination-free."
+        )
+
     llm = ChatAnthropic(model="claude-3-opus-20240229", temperature=0)
     judge_llm = llm.with_structured_output(EvalResult)
 

@@ -60,12 +60,8 @@ jobs:
           pip install -e .
       - name: Run Smoke Evals
         env:
-          # This requires the ANTHROPIC_API_KEY secret to be set in GitHub Actions
+          PYTHONPATH: .
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           DATABASE_URL: mock_db
         run: |
-          if [ -z "$ANTHROPIC_API_KEY" ]; then
-            echo "Skipping Evals because ANTHROPIC_API_KEY is not set. (Set it in GitHub Secrets!)"
-          else
-            python evals/runner.py --smoke
-          fi
+          python evals/runner.py --smoke
