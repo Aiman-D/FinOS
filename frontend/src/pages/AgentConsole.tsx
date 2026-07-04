@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Send, Bot, User, Cpu } from 'lucide-react';
+import { Send, Bot, User, Cpu, Mic } from 'lucide-react';
 
 const API_BASE = 'http://localhost:8000';
 
@@ -22,7 +22,31 @@ export const AgentConsole: React.FC = () => {
   ]);
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
+  const [isListening, setIsListening] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  const startListening = () => {
+    if (!('webkitSpeechRecognition' in window)) {
+      alert("Speech recognition is not supported in this browser. Try Chrome.");
+      return;
+    }
+    const recognition = new (window as any).webkitSpeechRecognition();
+    recognition.lang = 'en-IN';
+    recognition.interimResults = false;
+
+    recognition.onstart = () => setIsListening(true);
+    recognition.onresult = (event: any) => {
+      const transcript = event.results[0][0].transcript;
+      setInput(transcript);
+    };
+    recognition.onerror = (e: any) => {
+      console.error(e);
+      setIsListening(false);
+    };
+    recognition.onend = () => setIsListening(false);
+    
+    recognition.start();
+  };
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -76,6 +100,14 @@ export const AgentConsole: React.FC = () => {
       };
       
       setMessages((prev) => [...prev, agentMessage]);
+
+      // TTS
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel(); // clear queue
+        const utterance = new SpeechSynthesisUtterance(data.answer);
+        utterance.rate = 1.05;
+        window.speechSynthesis.speak(utterance);
+      }
     } catch (error) {
       console.error(error);
       const errorMessage: Message = {
@@ -169,20 +201,29 @@ export const AgentConsole: React.FC = () => {
       </div>
 
       <div className="p-4 bg-[#0a0a0a] border-t border-border">
-        <form onSubmit={handleSubmit} className="max-w-4xl mx-auto relative flex items-center">
-          <input
-            type="text"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask FinOS agents..."
-            className="w-full bg-[#111] border border-[#333] rounded-xl pl-4 pr-12 py-3 text-sm text-white focus:outline-none focus:border-white/30 transition-colors placeholder:text-[#555]"
-          />
+        <form onSubmit={handleSubmit} className="max-w-4xl mx-auto relative flex items-center gap-2">
+          <div className="relative flex-1">
+            <input
+              type="text"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder="Ask FinOS agents..."
+              className="w-full bg-[#111] border border-[#333] rounded-xl pl-4 pr-12 py-3 text-sm text-white focus:outline-none focus:border-white/30 transition-colors placeholder:text-[#555]"
+            />
+            <button
+              type="submit"
+              disabled={!input.trim() || isTyping}
+              className="absolute right-2 top-1.5 p-1.5 bg-white text-black rounded-lg hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            >
+              <Send className="w-4 h-4" />
+            </button>
+          </div>
           <button
-            type="submit"
-            disabled={!input.trim() || isTyping}
-            className="absolute right-2 p-1.5 bg-white text-black rounded-lg hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            type="button"
+            onClick={startListening}
+            className={`p-3 rounded-xl transition-colors shrink-0 ${isListening ? 'bg-red-500/20 text-red-500 border border-red-500/50 animate-pulse' : 'bg-[#111] border border-[#333] text-white hover:bg-[#222]'}`}
           >
-            <Send className="w-4 h-4" />
+            <Mic className="w-5 h-5" />
           </button>
         </form>
         <div className="text-center mt-2">

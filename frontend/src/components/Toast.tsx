@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Bell, X } from 'lucide-react';
-import { ToastMessage, setToastCallback } from '../utils/ToastManager';
+import type { ToastMessage } from '../utils/ToastManager';
+import { setToastCallback } from '../utils/ToastManager';
 
 export const ToastContainer: React.FC = () => {
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
