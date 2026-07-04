@@ -20,11 +20,14 @@ Traditional apps expect you to log in, read charts, and make decisions. FinOS re
 ---
 
 ## Tech Stack
-- **AI / LLM Orchestration**: Python 3.11, LangGraph, Pydantic v2 (Strictly typed inputs/outputs), Claude/GPT models.
+- **AI / LLM Orchestration**: Python 3.12, LangGraph, Pydantic v2 (Strictly typed inputs/outputs), Claude/GPT models.
 - **Backend**: FastAPI, WebSockets (Real-time updates), SSE (Server-Sent Events for streaming chat).
 - **Frontend**: React 18, Vite, TypeScript, Tailwind CSS (Custom Dark Mode), Recharts, Framer Motion.
 - **Data**: PostgreSQL (Neon/Supabase) with `pgvector` for both the data warehouse and Memory Agent.
+- **Blockchain/Web3**: `ethers.js` (Frontend wallet connection) and `web3.py` (Backend portfolio tracking).
+- **Authentication**: Zero-Trust WebAuthn (Biometric Passkeys via `@simplewebauthn` and `webauthn` pip package).
 - **Push Layer**: Twilio (WhatsApp Business API), Resend (Email), Web Push (Toast).
+- **DevOps**: Full Dockerization (multi-stage FastAPI + Nginx React builds with `docker-compose`).
 - **Observability & CI/CD**: Custom Eval Harness (Judge Model scoring Factual Accuracy & Hallucinations), GitHub Actions (PR Gate requires > 80% pass rate).
 
 ---
@@ -54,21 +57,28 @@ Copy `.env.example` to `.env.local` and fill in your keys:
 cp .env.example .env.local
 ```
 
-### 2. Run the Backend
+### 2. Run Locally (Docker)
+The easiest way to run FinOS locally is using Docker Compose. This spins up the FastAPI backend, the React/Nginx frontend, and the `pgvector` Postgres database on a dedicated local network.
 ```bash
-python -m venv venv
-source venv/bin/activate
-pip install -e .
-uvicorn src.finos.api.agent:app --reload
+docker-compose up --build
 ```
+- Frontend: `http://localhost:5173`
+- Backend API: `http://localhost:8000`
 
-### 3. Run the Frontend
+### 3. Run Locally (Manual)
+If you prefer not to use Docker:
 ```bash
+# Terminal 1: Backend
+python -m venv .venv
+source .venv/bin/activate
+pip install -e .
+uvicorn finos.api.main:app --reload
+
+# Terminal 2: Frontend
 cd frontend
 npm install
 npm run dev
 ```
-Visit `http://localhost:5173` to view the ultra-premium dark mode interface.
 
 ---
 
