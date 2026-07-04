@@ -23,6 +23,7 @@ export const AgentConsole: React.FC = () => {
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [isListening, setIsListening] = useState(false);
+  const [isHindi, setIsHindi] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const startListening = () => {
@@ -80,10 +81,14 @@ export const AgentConsole: React.FC = () => {
         headers['Authorization'] = `Bearer ${token}`;
       }
 
+      const queryPayload = isHindi 
+        ? `${userMessage.content}\n\nCRITICAL INSTRUCTION: You must reply entirely in Hindi (using the Devanagari script). Do NOT use English.`
+        : userMessage.content;
+
       const res = await fetch(`${API_BASE}/agent/run`, {
         method: 'POST',
         headers,
-        body: JSON.stringify({ query: userMessage.content }),
+        body: JSON.stringify({ query: queryPayload }),
       });
 
       if (!res.ok) {
@@ -134,9 +139,21 @@ export const AgentConsole: React.FC = () => {
             <p className="text-xs text-secondaryText">Multi-agent LangGraph network active</p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div>
-          <span className="text-xs text-secondaryText font-medium">Systems Nominal</span>
+        <div className="flex items-center gap-4">
+          <button
+            onClick={() => setIsHindi(!isHindi)}
+            className={`px-3 py-1.5 rounded-md text-xs font-medium border transition-colors ${
+              isHindi 
+                ? 'bg-blue-500/20 text-blue-400 border-blue-500/50' 
+                : 'bg-[#111] text-secondaryText border-[#333] hover:text-white'
+            }`}
+          >
+            {isHindi ? '🇮🇳 Hindi' : '🇬🇧 English'}
+          </button>
+          <div className="flex items-center gap-2 hidden md:flex">
+            <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div>
+            <span className="text-xs text-secondaryText font-medium">Systems Nominal</span>
+          </div>
         </div>
       </header>
 

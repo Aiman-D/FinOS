@@ -14,6 +14,7 @@ pgvector>=0.3.4
 twilio>=9.3.0
 web3>=7.0.0
 webauthn>=2.3.0
+langchain-experimental>=0.0.60
 
 [dev]
 pytest<9,>=8

@@ -13,6 +13,7 @@ from finos.agents.retirement_agent import RETIREMENT_TOOLS, retirement_node
 from finos.agents.spend_agent import SPEND_TOOLS, spend_node
 from finos.agents.supervisor import merger_node, supervisor_node
 from finos.agents.tax_agent import TAX_TOOLS, tax_node
+from finos.agents.data_scientist import DATA_SCIENTIST_TOOLS, data_scientist_node
 
 
 def should_route_to(state: AgentState) -> list[str]:
@@ -41,6 +42,8 @@ def should_route_to(state: AgentState) -> list[str]:
             routes.append("spend_agent")
         if "retirement" in agents:
             routes.append("retirement_agent")
+        if "data_scientist" in agents:
+            routes.append("data_scientist_agent")
 
         if not routes:
             return ["__end__"]
@@ -62,6 +65,7 @@ def build_graph() -> StateGraph:
     workflow.add_node("goal_agent", goal_node)
     workflow.add_node("spend_agent", spend_node)
     workflow.add_node("retirement_agent", retirement_node)
+    workflow.add_node("data_scientist_agent", data_scientist_node)
 
     # Add Tool Nodes
     workflow.add_node("portfolio_tools", ToolNode(PORTFOLIO_TOOLS))
@@ -70,6 +74,7 @@ def build_graph() -> StateGraph:
     workflow.add_node("goal_tools", ToolNode(GOAL_TOOLS))
     workflow.add_node("spend_tools", ToolNode(SPEND_TOOLS))
     workflow.add_node("retirement_tools", ToolNode(RETIREMENT_TOOLS))
+    workflow.add_node("data_scientist_tools", ToolNode(DATA_SCIENTIST_TOOLS))
 
     # Add Merger Node
     workflow.add_node("merger", merger_node)
@@ -115,6 +120,13 @@ def build_graph() -> StateGraph:
     )
     workflow.add_edge("retirement_tools", "retirement_agent")
 
+    workflow.add_conditional_edges(
+        "data_scientist_agent",
+        lambda x: route_tools(x, "data_scientist_tools"),
+        {"data_scientist_tools": "data_scientist_tools", "merger": "merger"},
+    )
+    workflow.add_edge("data_scientist_tools", "data_scientist_agent")
+
     # Routing from supervisor
     workflow.add_conditional_edges(
         "supervisor",
@@ -126,6 +138,7 @@ def build_graph() -> StateGraph:
             "goal_agent": "goal_agent",
             "spend_agent": "spend_agent",
             "retirement_agent": "retirement_agent",
+            "data_scientist_agent": "data_scientist_agent",
             "__end__": END,
         },
     )
