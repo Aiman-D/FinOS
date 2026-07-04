@@ -28,6 +28,7 @@ src/finos/push/__init__.py
 src/finos/push/email.py
 src/finos/push/evaluator.py
 src/finos/push/whatsapp.py
+src/finos/tools/crypto.py
 src/finos/tools/db.py
 src/finos/tools/debt.py
 src/finos/tools/goals.py
@@ -36,6 +37,7 @@ src/finos/tools/retirement.py
 src/finos/tools/spend.py
 src/finos/tools/tax.py
 src/lambda/agent-runner/index.py
+tests/test_crypto.py
 tests/test_debt.py
 tests/test_goals.py
 tests/test_nse_client.py

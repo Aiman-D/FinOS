@@ -18,7 +18,8 @@ dependencies = [
   "psycopg2-binary>=2.9.9",
   "pgvector>=0.3.4",
   "twilio>=9.3.0",
-  "web3>=7.0.0"
+  "web3>=7.0.0",
+  "webauthn>=2.3.0"
 ]
 
 [project.optional-dependencies]

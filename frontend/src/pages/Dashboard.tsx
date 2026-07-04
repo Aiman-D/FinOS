@@ -41,7 +41,13 @@ export const Dashboard: React.FC = () => {
             <h1 className="text-3xl font-semibold text-white tracking-tight mb-1">Overview</h1>
             <p className="text-secondaryText text-sm">Your autonomous financial summary.</p>
           </div>
-          <div>
+          <div className="flex gap-4">
+            <button
+              onClick={() => window.location.href = '/console'}
+              className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-sm text-white font-medium rounded-lg flex items-center gap-2 transition-colors"
+            >
+              Launch Console
+            </button>
             {address ? (
               <button 
                 onClick={disconnectWallet}
