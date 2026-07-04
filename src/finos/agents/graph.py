@@ -9,9 +9,11 @@ from finos.agents.base import AgentState
 from finos.agents.debt_agent import DEBT_TOOLS, debt_node
 from finos.agents.goal_agent import GOAL_TOOLS, goal_node
 from finos.agents.portfolio_agent import PORTFOLIO_TOOLS, portfolio_node
+from finos.agents.retirement_agent import RETIREMENT_TOOLS, retirement_node
 from finos.agents.spend_agent import SPEND_TOOLS, spend_node
 from finos.agents.supervisor import merger_node, supervisor_node
 from finos.agents.tax_agent import TAX_TOOLS, tax_node
+
 
 def should_route_to(state: AgentState) -> list[str]:
     """Conditional routing function after the supervisor node."""
@@ -27,11 +29,18 @@ def should_route_to(state: AgentState) -> list[str]:
         
         # Map agent names to node names
         routes = []
-        if "portfolio" in agents: routes.append("portfolio_agent")
-        if "debt" in agents: routes.append("debt_agent")
-        if "tax" in agents: routes.append("tax_agent")
-        if "goal" in agents: routes.append("goal_agent")
-        if "spend" in agents: routes.append("spend_agent")
+        if "portfolio" in agents:
+            routes.append("portfolio_agent")
+        if "debt" in agents:
+            routes.append("debt_agent")
+        if "tax" in agents:
+            routes.append("tax_agent")
+        if "goal" in agents:
+            routes.append("goal_agent")
+        if "spend" in agents:
+            routes.append("spend_agent")
+        if "retirement" in agents:
+            routes.append("retirement_agent")
         
         if not routes:
             return ["__end__"]
@@ -51,6 +60,7 @@ def build_graph() -> StateGraph:
     workflow.add_node("tax_agent", tax_node)
     workflow.add_node("goal_agent", goal_node)
     workflow.add_node("spend_agent", spend_node)
+    workflow.add_node("retirement_agent", retirement_node)
     
     # Add Tool Nodes
     workflow.add_node("portfolio_tools", ToolNode(PORTFOLIO_TOOLS))
@@ -58,6 +68,7 @@ def build_graph() -> StateGraph:
     workflow.add_node("tax_tools", ToolNode(TAX_TOOLS))
     workflow.add_node("goal_tools", ToolNode(GOAL_TOOLS))
     workflow.add_node("spend_tools", ToolNode(SPEND_TOOLS))
+    workflow.add_node("retirement_tools", ToolNode(RETIREMENT_TOOLS))
     
     # Add Merger Node
     workflow.add_node("merger", merger_node)
@@ -104,6 +115,13 @@ def build_graph() -> StateGraph:
     )
     workflow.add_edge("spend_tools", "spend_agent")
 
+    workflow.add_conditional_edges(
+        "retirement_agent",
+        lambda x: route_tools(x, "retirement_tools"),
+        {"retirement_tools": "retirement_tools", "merger": "merger"}
+    )
+    workflow.add_edge("retirement_tools", "retirement_agent")
+
     # Routing from supervisor
     workflow.add_conditional_edges(
         "supervisor",
@@ -114,6 +132,7 @@ def build_graph() -> StateGraph:
             "tax_agent": "tax_agent",
             "goal_agent": "goal_agent",
             "spend_agent": "spend_agent",
+            "retirement_agent": "retirement_agent",
             "__end__": END
         }
     )

@@ -1,17 +1,16 @@
 """Threshold Evaluator for Autonomous Agent Triggers."""
 
-from datetime import datetime, timezone
 import json
+from datetime import UTC, datetime
 
-from finos.tools.portfolio import compute_drift, get_prices
-from finos.tools.debt import get_emis, credit_utilisation
-from finos.tools.tax import check_80c, advance_tax_due
-from finos.tools.goals import track_progress
-from finos.tools.spend import detect_anomaly
+from langchain_core.messages import HumanMessage
 
 # We import the graph directly to run the agent when a trigger hits
 from finos.agents.graph import build_graph
-from langchain_core.messages import HumanMessage
+from finos.tools.debt import credit_utilisation, get_emis
+from finos.tools.portfolio import compute_drift
+from finos.tools.spend import detect_anomaly
+from finos.tools.tax import advance_tax_due
 
 
 def evaluate_user(user_id: str):
@@ -35,7 +34,7 @@ def evaluate_user(user_id: str):
 
     # 2. Evaluate Debt
     emis = get_emis(user_id)
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     for emi in emis:
         days_until_due = (emi.next_due - now.date()).days
         if 0 <= days_until_due <= 3:

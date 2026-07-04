@@ -164,8 +164,8 @@ def regime_compare(user_id: str, gross_income: Decimal) -> RegimeComparison:
     if old_taxable <= Decimal("500000"):
         old_tax = Decimal("0")
         
-    # New Regime calculation (simplified brackets, 2023 onwards)
-    new_taxable = max(Decimal("0"), gross_income - std_deduction) # Std deduction available in new regime now
+    # Std deduction available in new regime now
+    new_taxable = max(Decimal("0"), gross_income - std_deduction)
     new_tax = Decimal("0")
     if new_taxable > Decimal("1500000"):
         new_tax += (new_taxable - Decimal("1500000")) * Decimal("0.30")

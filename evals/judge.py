@@ -1,10 +1,12 @@
 """The Judge Model that evaluates the FinOS agent outputs."""
 
-from pydantic import BaseModel, Field
-from typing import List
+
 from langchain_anthropic import ChatAnthropic
 from langchain_core.prompts import ChatPromptTemplate
+from pydantic import BaseModel, Field
+
 from evals.test_suite import TestCase
+
 
 class EvalResult(BaseModel):
     factual_accuracy: float = Field(description="Score between 0.0 and 1.0 for factual correctness")
@@ -18,7 +20,7 @@ class EvalResult(BaseModel):
         # Weighted average, heavily penalising hallucinations
         return (self.factual_accuracy * 0.3) + ((1.0 - self.hallucination_score) * 0.4) + (self.agent_routing_accuracy * 0.15) + (self.groundedness * 0.15)
 
-def evaluate_run(test_case: TestCase, actual_answer: str, actual_agents_fired: List[str]) -> EvalResult:
+def evaluate_run(test_case: TestCase, actual_answer: str, actual_agents_fired: list[str]) -> EvalResult:
     """Run the Judge LLM to score the output of our FinOS agent.
     
     Rule 6: Judge model must be different from the model powering agents.

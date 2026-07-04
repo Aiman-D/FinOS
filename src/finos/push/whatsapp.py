@@ -1,10 +1,10 @@
 """WhatsApp Push Integration via Twilio."""
 
 import os
-from datetime import datetime, timezone
-import psycopg2
+from datetime import UTC, datetime
 
 from twilio.rest import Client
+
 from finos.tools.db import get_pg_connection
 
 # In a production environment, we'd pull these from Secrets Manager
@@ -23,7 +23,7 @@ def log_push(user_id: str, channel: str, agent: str, message: str):
                     INSERT INTO push_log (user_id, channel, agent, message, sent_at)
                     VALUES (%s, %s, %s, %s, %s)
                     """,
-                    (user_id, channel, agent, message, datetime.now(timezone.utc))
+                    (user_id, channel, agent, message, datetime.now(UTC))
                 )
             conn.commit()
     except Exception as exc:

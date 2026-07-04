@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Fingerprint, ShieldAlert, ArrowRight } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { ThreeBackground } from '../components/ThreeBackground';
 
 export const Login: React.FC = () => {
   const navigate = useNavigate();
@@ -42,6 +43,9 @@ export const Login: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#050505] flex items-center justify-center p-4 relative overflow-hidden">
+      {/* 3D Background */}
+      <ThreeBackground />
+      
       {/* Background glow */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-[#3b82f6] blur-[150px] rounded-full opacity-5 pointer-events-none" />
 

@@ -1,14 +1,15 @@
 """Test cases for the FinOS evaluation harness."""
 
+
 from pydantic import BaseModel
-from typing import List, Optional
+
 
 class TestCase(BaseModel):
     id: str
     question: str
-    expected_agents: List[str]
-    expected_facts: List[str]
-    must_not_contain: List[str]
+    expected_agents: list[str]
+    expected_facts: list[str]
+    must_not_contain: list[str]
     category: str
 
 # 50 test cases as requested in the spec.
@@ -80,12 +81,12 @@ TEST_CASES = [
     # To hit 50 test cases, we would expand this list with permutations of the above.
 ]
 
-def get_smoke_suite() -> List[TestCase]:
+def get_smoke_suite() -> list[TestCase]:
     """Return a fast, representative subset of tests for CI."""
     return [
         t for t in TEST_CASES if t.id in ["single_portfolio_1", "multi_afford_1", "adv_hallucinate_1"]
     ]
 
-def get_full_suite() -> List[TestCase]:
+def get_full_suite() -> list[TestCase]:
     """Return all test cases."""
     return TEST_CASES

@@ -12,7 +12,7 @@ class RoutingDecision(BaseModel):
     """The intent classification and routing decision from the Supervisor."""
     
     agents: list[str] = Field(
-        description="List of sub-agents to route to. Valid options: ['portfolio', 'debt', 'tax', 'goal', 'spend']. "
+        description="List of sub-agents to route to. Valid options: ['portfolio', 'debt', 'tax', 'goal', 'spend', 'retirement']. "
                     "If no sub-agent is needed, return empty list."
     )
     direct_answer: str | None = Field(
@@ -28,7 +28,7 @@ def supervisor_node(state: AgentState) -> dict:
         content=(
             "You are the FinOS Supervisor Agent. Your job is to classify the user's intent "
             "and route their query to one or more of the specialized sub-agents: "
-            "[portfolio, debt, tax, goal, spend].\n\n"
+            "[portfolio, debt, tax, goal, spend, retirement].\n\n"
             "If the user asks a general question not requiring sub-agents, provide a direct_answer. "
             "Otherwise, return the list of agents to fire in parallel."
         )
@@ -52,12 +52,20 @@ def supervisor_node(state: AgentState) -> dict:
 
 def merger_node(state: AgentState) -> dict:
     """Merges structured outputs into a single coherent answer and surfaces conflicts."""
+    autopilot_instruction = (
+        "AUTOPILOT IS ENABLED. If sub-agents provide conflicting advice (e.g. Debt vs Portfolio), "
+        "do NOT ask the user. You must autonomously evaluate the mathematical maximum (e.g., yield > debt cost) "
+        "and output the final execution decision starting with 'AUTOPILOT EXECUTED:'."
+    ) if state.autopilot_enabled else (
+        "CRITICAL RULE: If sub-agents provide conflicting advice (e.g., Debt says prepay loan, "
+        "Portfolio says invest), NEVER silently resolve it. Always surface the tradeoff to the user."
+    )
+
     system_msg = SystemMessage(
         content=(
             "You are the FinOS Output Merger. Your job is to take the responses from the various "
             "sub-agents that just ran, and merge them into a single, cohesive answer for the user.\n"
-            "CRITICAL RULE: If sub-agents provide conflicting advice (e.g., Debt says prepay loan, "
-            "Portfolio says invest), NEVER silently resolve it. Always surface the tradeoff to the user."
+            f"{autopilot_instruction}"
         )
     )
     

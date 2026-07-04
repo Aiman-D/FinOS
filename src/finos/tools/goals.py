@@ -24,7 +24,8 @@ class Goal(BaseModel):
 def get_goals(user_id: str) -> list[Goal]:
     """List all goals for a user."""
     sql = """
-        SELECT id, user_id, name, target_amount, target_date, current_saved, monthly_contribution, priority, status
+        SELECT id, user_id, name, target_amount, target_date, current_saved,
+        monthly_contribution, priority, status
         FROM finos.goals
         WHERE user_id = :user_id
     """
@@ -65,12 +66,18 @@ def track_progress(user_id: str) -> list[GoalProgress]:
     today = date.today()
     
     for g in goals:
-        progress = (g.current_saved / g.target_amount) * Decimal("100") if g.target_amount > 0 else Decimal("100")
+        progress = (
+            (g.current_saved / g.target_amount) * Decimal("100")
+            if g.target_amount > 0 else Decimal("100")
+        )
         months_remaining = 0
         if g.target_date:
-            months_remaining = (g.target_date.year - today.year) * 12 + g.target_date.month - today.month
+            months_remaining = (
+                (g.target_date.year - today.year) * 12 + g.target_date.month - today.month
+            )
             
-        # Simplified on-track logic: Is current_saved + (monthly_contribution * months_remaining) >= target_amount?
+        # Simplified on-track logic:
+        # Is current_saved + (monthly_contribution * months_remaining) >= target_amount?
         expected_final = g.current_saved + (g.monthly_contribution * max(0, months_remaining))
         on_track = expected_final >= g.target_amount
         
@@ -100,7 +107,9 @@ def compute_gap(user_id: str) -> list[GoalGap]:
     for g in goals:
         months_remaining = 0
         if g.target_date:
-            months_remaining = (g.target_date.year - today.year) * 12 + g.target_date.month - today.month
+            months_remaining = (
+                (g.target_date.year - today.year) * 12 + g.target_date.month - today.month
+            )
             
         expected_final = g.current_saved + (g.monthly_contribution * max(0, months_remaining))
         shortfall = max(Decimal("0"), g.target_amount - expected_final)
@@ -117,7 +126,9 @@ class MonthlyRequired(BaseModel):
     difference: Decimal
 
 
-def monthly_required(goal_id: str, user_id: str, assumed_return_pct: Decimal = Decimal("10.0")) -> MonthlyRequired:
+def monthly_required(
+    goal_id: str, user_id: str, assumed_return_pct: Decimal = Decimal("10.0")
+) -> MonthlyRequired:
     """Determine required monthly SIP to meet a goal, assuming a specified annual return."""
     goals = get_goals(user_id)
     target_goal = next((g for g in goals if g.id == goal_id), None)
@@ -127,7 +138,9 @@ def monthly_required(goal_id: str, user_id: str, assumed_return_pct: Decimal = D
     today = date.today()
     months_remaining = 0
     if target_goal.target_date:
-        months_remaining = (target_goal.target_date.year - today.year) * 12 + target_goal.target_date.month - today.month
+        months_remaining = (
+            (target_goal.target_date.year - today.year) * 12 + target_goal.target_date.month - today.month
+        )
         
     if months_remaining <= 0:
         req = max(Decimal("0"), target_goal.target_amount - target_goal.current_saved)
@@ -170,7 +183,8 @@ class GoalImpact(BaseModel):
 
 
 def goal_impact(goal_id: str, user_id: str, expense_amount: Decimal) -> GoalImpact:
-    """Re-calculate goal completion date after a simulated expense taking away from current_saved."""
+    """Re-calculate goal completion date after a simulated expense 
+    taking away from current_saved."""
     goals = get_goals(user_id)
     target_goal = next((g for g in goals if g.id == goal_id), None)
     if not target_goal:

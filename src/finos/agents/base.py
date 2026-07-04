@@ -1,6 +1,6 @@
 """Base classes and utilities for FinOS agents."""
 
-from typing import Annotated, Any
+from typing import Annotated
 
 from langchain_anthropic import ChatAnthropic
 from langchain_core.messages import AnyMessage
@@ -17,6 +17,8 @@ class AgentState(BaseModel):
     
     # Context injected by memory agent
     memory_context: list[str] = []
+    
+    autopilot_enabled: bool = False
 
 
 def get_llm(temperature: float = 0.0) -> ChatAnthropic:

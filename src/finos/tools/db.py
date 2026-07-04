@@ -2,8 +2,10 @@
 
 import os
 from typing import Any
+
 import psycopg2
 from psycopg2.extras import RealDictCursor
+
 
 class DbConfig:
     def __init__(self):

@@ -2,15 +2,15 @@
 
 import argparse
 import time
-import json
 from uuid import uuid4
 
-from finos.agents.graph import build_graph
 from langchain_core.messages import HumanMessage
 
-from evals.test_suite import get_smoke_suite, get_full_suite, TestCase
-from evals.judge import evaluate_run
 from evals.db import log_eval_run
+from evals.judge import evaluate_run
+from evals.test_suite import TestCase, get_full_suite, get_smoke_suite
+from finos.agents.graph import build_graph
+
 
 def run_test(test_case: TestCase, graph) -> bool:
     """Run a single test case through the agent and evaluate it."""
@@ -92,8 +92,8 @@ def main():
             passed_count += 1
             
     pass_rate = (passed_count / total) * 100
-    print(f"\n=======================")
-    print(f"EVAL RUN COMPLETE")
+    print("\n=======================")
+    print("EVAL RUN COMPLETE")
     print(f"Passed: {passed_count}/{total} ({pass_rate:.1f}%)")
     
     if pass_rate < 80.0:

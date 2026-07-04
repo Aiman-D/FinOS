@@ -1,8 +1,9 @@
 """AWS SES Email Integration."""
 
 import os
+
 import resend
-from datetime import datetime, timezone
+
 from finos.push.whatsapp import log_push
 
 resend.api_key = os.getenv("RESEND_API_KEY")

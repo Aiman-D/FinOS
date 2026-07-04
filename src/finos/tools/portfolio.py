@@ -41,7 +41,9 @@ def get_prices(user_id: str) -> list[Holding]:
                 avg_cost=Decimal(str(row["avg_cost"])),
                 current_price=price,
                 unrealised_pnl=Decimal(str(row["unrealised_pnl"])),
-                weight_pct=Decimal(str(row["weight_pct"])) if row.get("weight_pct") is not None else None,
+                weight_pct=(
+                    Decimal(str(row["weight_pct"])) if row.get("weight_pct") is not None else None
+                ),
                 market_value=qty * price,
             )
         )

@@ -24,7 +24,8 @@ class Loan(BaseModel):
 def get_emis(user_id: str) -> list[Loan]:
     """Fetch all active loans and upcoming EMI schedules for a user."""
     sql = """
-        SELECT id, user_id, type as loan_type, principal, rate, tenure_months, emi, outstanding, next_due, lender
+        SELECT id, user_id, type as loan_type, principal, rate, tenure_months, emi,
+        outstanding, next_due, lender
         FROM finos.loans
         WHERE user_id = :user_id AND outstanding > 0
         ORDER BY next_due ASC
@@ -120,14 +121,14 @@ def payoff_rank(user_id: str) -> list[PayoffRank]:
     
     return [
         PayoffRank(
-            loan_id=l.id,
-            lender=l.lender,
-            loan_type=l.loan_type,
-            rate=l.rate,
-            outstanding=l.outstanding,
+            loan_id=loan.id,
+            lender=loan.lender,
+            loan_type=loan.loan_type,
+            rate=loan.rate,
+            outstanding=loan.outstanding,
             rank=i + 1
         )
-        for i, l in enumerate(sorted_loans)
+        for i, loan in enumerate(sorted_loans)
     ]
 
 
@@ -215,7 +216,8 @@ def credit_utilisation(user_id: str) -> CreditUtilisation:
     
     outstanding = Decimal(str(records[0].get("outstanding") or 0)) if records else Decimal("0")
     
-    # Mocking total limit as 5,00,000 for this skeleton since limit is missing from accounts table schema
+    # Mocking total limit as 5,00,000 for this skeleton since limit is missing
+    # from accounts table schema
     total_limit = Decimal("500000")
     
     pct = (outstanding / total_limit) * Decimal("100") if total_limit > 0 else Decimal("0")

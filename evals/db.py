@@ -1,8 +1,10 @@
 """Evaluation Database Interface."""
 
-from datetime import datetime, timezone
 import json
+from datetime import UTC, datetime
+
 from evals.judge import EvalResult
+
 
 def log_eval_run(run_id: str, test_id: str, query: str, agents_fired: list[str], answer: str, latency_ms: int, eval_result: EvalResult):
     """Log the execution and the evaluation result to Redshift.
@@ -27,7 +29,7 @@ def log_eval_run(run_id: str, test_id: str, query: str, agents_fired: list[str],
             "overall_score": eval_result.overall_score
         },
         "reasoning": eval_result.reasoning,
-        "ts": datetime.now(timezone.utc).isoformat()
+        "ts": datetime.now(UTC).isoformat()
     }
     
     # In lieu of a real Redshift connection, we write to a local file for the React dashboard to read.

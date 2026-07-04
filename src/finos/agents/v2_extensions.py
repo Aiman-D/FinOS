@@ -4,6 +4,7 @@ These schemas demonstrate the expanded domain logic for the V2 Resume build.
 """
 from pydantic import BaseModel, Field
 
+
 # --- INSURANCE AGENT ---
 class TermLifeGapCalc(BaseModel):
     user_age: int = Field(..., description="User's current age")

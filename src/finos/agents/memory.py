@@ -4,8 +4,7 @@ Manages storing and retrieving user preferences, goals, and context using pgvect
 """
 
 import os
-from datetime import datetime, timezone
-from typing import Any
+from datetime import UTC, datetime
 
 import psycopg2
 from pgvector.psycopg2 import register_vector
@@ -61,8 +60,8 @@ def store_memory(user_id: str, content: str, memory_type: str) -> bool:
                         content,
                         embedding,
                         memory_type,
-                        datetime.now(timezone.utc),
-                        datetime.now(timezone.utc)
+                        datetime.now(UTC),
+                        datetime.now(UTC)
                     )
                 )
             conn.commit()
@@ -103,7 +102,7 @@ def retrieve_context(user_id: str, query: str, limit: int = 5) -> list[MemoryRec
                         SET last_accessed = %s 
                         WHERE id = ANY(%s)
                         """,
-                        (datetime.now(timezone.utc), record_ids)
+                        (datetime.now(UTC), record_ids)
                     )
                 conn.commit()
                 

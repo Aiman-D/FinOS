@@ -1,6 +1,6 @@
 """Spend agent tools."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 from pydantic import BaseModel
@@ -24,14 +24,15 @@ class Transaction(BaseModel):
 def get_transactions(user_id: str, days: int = 30) -> list[Transaction]:
     """Retrieve recent transactions for a user."""
     sql = """
-        SELECT t.id, t.account_id, t.amount, t.merchant, t.category, t.upi_ref, t.ts, t.is_recurring, t.is_anomaly, t.anomaly_score
+        SELECT t.id, t.account_id, t.amount, t.merchant, t.category, t.upi_ref, t.ts,
+        t.is_recurring, t.is_anomaly, t.anomaly_score
         FROM finos.transactions t
         JOIN finos.accounts a ON t.account_id = a.id
         WHERE a.user_id = :user_id
           AND t.ts >= :start_date
         ORDER BY t.ts DESC
     """
-    start_date = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
+    start_date = (datetime.now(UTC) - timedelta(days=days)).isoformat()
     params = [
         {"name": "user_id", "value": {"stringValue": user_id}},
         {"name": "start_date", "value": {"stringValue": start_date}}
@@ -54,10 +55,16 @@ def get_transactions(user_id: str, days: int = 30) -> list[Transaction]:
                 merchant=row["merchant"],
                 category=row["category"],
                 upi_ref=row.get("upi_ref"),
-                ts=datetime.fromisoformat(ts_str.replace("Z", "+00:00")) if ts_str else datetime.now(timezone.utc),
+                ts=(
+                    datetime.fromisoformat(ts_str.replace("Z", "+00:00"))
+                    if ts_str else datetime.now(UTC)
+                ),
                 is_recurring=bool(row["is_recurring"]),
                 is_anomaly=bool(row["is_anomaly"]),
-                anomaly_score=Decimal(str(row["anomaly_score"])) if row.get("anomaly_score") is not None else None,
+                anomaly_score=(
+                    Decimal(str(row["anomaly_score"]))
+                    if row.get("anomaly_score") is not None else None
+                ),
             )
         )
     return transactions
@@ -94,7 +101,7 @@ def detect_anomaly(user_id: str) -> list[AnomalyResult]:
           AND t.amount > (c.avg_amount * 3)
           AND c.avg_amount > 0
     """
-    start_date = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
+    start_date = (datetime.now(UTC) - timedelta(days=7)).isoformat()
     params = [
         {"name": "user_id", "value": {"stringValue": user_id}},
         {"name": "start_date", "value": {"stringValue": start_date}}
@@ -138,7 +145,7 @@ def subscription_scan(user_id: str) -> list[Subscription]:
         GROUP BY merchant
         HAVING COUNT(id) > 1
     """
-    start_date = (datetime.now(timezone.utc) - timedelta(days=90)).isoformat()
+    start_date = (datetime.now(UTC) - timedelta(days=90)).isoformat()
     params = [
         {"name": "user_id", "value": {"stringValue": user_id}},
         {"name": "start_date", "value": {"stringValue": start_date}}
@@ -167,10 +174,12 @@ class LifestyleCreepResult(BaseModel):
 def lifestyle_creep(user_id: str) -> list[LifestyleCreepResult]:
     """Analyzes trailing 3-month averages for category increases > 20%."""
     # current month
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     current_month_start = now.replace(day=1, hour=0, minute=0, second=0).isoformat()
     # 3 months prior to current month
-    three_months_ago = (now.replace(day=1) - timedelta(days=90)).replace(day=1, hour=0, minute=0, second=0).isoformat()
+    three_months_ago = (now.replace(day=1) - timedelta(days=90)).replace(
+        day=1, hour=0, minute=0, second=0
+    ).isoformat()
     
     sql = """
         WITH trailing_spend AS (
@@ -228,11 +237,11 @@ class CategoryBreakdown(BaseModel):
 
 def category_breakdown(user_id: str, month: int, year: int) -> list[CategoryBreakdown]:
     """Groups spend by category for a given month and year."""
-    start_date = datetime(year, month, 1, tzinfo=timezone.utc).isoformat()
+    start_date = datetime(year, month, 1, tzinfo=UTC).isoformat()
     if month == 12:
-        end_date = datetime(year + 1, 1, 1, tzinfo=timezone.utc).isoformat()
+        end_date = datetime(year + 1, 1, 1, tzinfo=UTC).isoformat()
     else:
-        end_date = datetime(year, month + 1, 1, tzinfo=timezone.utc).isoformat()
+        end_date = datetime(year, month + 1, 1, tzinfo=UTC).isoformat()
         
     sql = """
         SELECT category, SUM(amount) as total_spend

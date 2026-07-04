@@ -1,30 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Bell, X } from 'lucide-react';
-
-export type ToastMessage = {
-  id: string;
-  title: string;
-  message: string;
-  type?: 'alert' | 'info' | 'success';
-};
-
-let toastCallback: (msg: ToastMessage) => void = () => {};
-
-export const pushToast = (msg: Omit<ToastMessage, 'id'>) => {
-  toastCallback({ ...msg, id: Math.random().toString(36).substr(2, 9) });
-};
+import { ToastMessage, setToastCallback } from '../utils/ToastManager';
 
 export const ToastContainer: React.FC = () => {
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   useEffect(() => {
-    toastCallback = (msg: ToastMessage) => {
+    setToastCallback((msg: ToastMessage) => {
       setToasts((prev) => [...prev, msg]);
       setTimeout(() => {
         setToasts((prev) => prev.filter((t) => t.id !== msg.id));
       }, 5000);
-    };
+    });
   }, []);
 
   const removeToast = (id: string) => {
