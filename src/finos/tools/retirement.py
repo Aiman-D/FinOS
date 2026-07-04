@@ -1,8 +1,7 @@
 from decimal import Decimal
 
-from pydantic import BaseModel
-
 from finos.tools.db import execute_sql
+from pydantic import BaseModel
 
 
 class FireNumber(BaseModel):
@@ -26,10 +25,10 @@ def calculate_fire_number(user_id: str) -> FireNumber:
     spend_records = execute_sql(spend_sql, [{"name": "user_id", "value": {"stringValue": user_id}}])
     monthly_spend = Decimal(str(spend_records[0].get("trailing_spend") or 0)) if spend_records else Decimal("0")
     annual_spend = monthly_spend * Decimal("12")
-    
+
     # Standard 4% safe withdrawal rate means target is 25x annual spend
     target = annual_spend * Decimal("25")
-    
+
     # Calculate current net worth (assets - liabilities)
     assets_sql = """
         SELECT SUM(current_price * quantity) as total_assets
@@ -38,7 +37,7 @@ def calculate_fire_number(user_id: str) -> FireNumber:
     """
     assets_records = execute_sql(assets_sql, [{"name": "user_id", "value": {"stringValue": user_id}}])
     assets = Decimal(str(assets_records[0].get("total_assets") or 0)) if assets_records else Decimal("0")
-    
+
     debt_sql = """
         SELECT SUM(outstanding) as total_debt
         FROM finos.loans
@@ -46,14 +45,14 @@ def calculate_fire_number(user_id: str) -> FireNumber:
     """
     debt_records = execute_sql(debt_sql, [{"name": "user_id", "value": {"stringValue": user_id}}])
     debt = Decimal(str(debt_records[0].get("total_debt") or 0)) if debt_records else Decimal("0")
-    
+
     net_worth = assets - debt
     gap = max(Decimal("0"), target - net_worth)
-    
+
     return FireNumber(
         current_annual_spend=round(annual_spend, 2),
         fire_target_25x=round(target, 2),
         current_net_worth=round(net_worth, 2),
         gap=round(gap, 2),
-        is_fi=net_worth >= target and target > 0
+        is_fi=net_worth >= target and target > 0,
     )

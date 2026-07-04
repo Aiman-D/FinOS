@@ -1,16 +1,18 @@
 resend>=2.1.0
+resend>=2.4.0
 httpx<1,>=0.27
 pydantic<3,>=2.7
-fastapi>=0.111.0
+fastapi>=0.115.0
 uvicorn>=0.30.0
-pyjwt>=2.8.0
-pydantic-settings>=2.3.0
+pyjwt>=2.9.0
+pydantic-settings>=2.5.0
 langgraph>=0.1.1
 langchain-core>=0.2.1
 langchain-anthropic>=0.1.15
 psycopg2-binary>=2.9.9
-pgvector>=0.2.5
-twilio>=9.0.0
+pgvector>=0.3.4
+twilio>=9.3.0
+web3>=7.0.0
 
 [dev]
 pytest<9,>=8

@@ -3,9 +3,8 @@
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
-from pydantic import BaseModel
-
 from finos.tools.db import execute_sql
+from pydantic import BaseModel
 
 
 class Transaction(BaseModel):
@@ -35,10 +34,10 @@ def get_transactions(user_id: str, days: int = 30) -> list[Transaction]:
     start_date = (datetime.now(UTC) - timedelta(days=days)).isoformat()
     params = [
         {"name": "user_id", "value": {"stringValue": user_id}},
-        {"name": "start_date", "value": {"stringValue": start_date}}
+        {"name": "start_date", "value": {"stringValue": start_date}},
     ]
     records = execute_sql(sql, params)
-    
+
     transactions = []
     for row in records:
         ts_str = row.get("ts")
@@ -46,7 +45,7 @@ def get_transactions(user_id: str, days: int = 30) -> list[Transaction]:
         # E.g., '2026-06-25 10:00:00'
         if ts_str and " " in ts_str and not ts_str.endswith("Z"):
             ts_str = ts_str.replace(" ", "T") + "Z"
-            
+
         transactions.append(
             Transaction(
                 id=str(row["id"]),
@@ -55,16 +54,10 @@ def get_transactions(user_id: str, days: int = 30) -> list[Transaction]:
                 merchant=row["merchant"],
                 category=row["category"],
                 upi_ref=row.get("upi_ref"),
-                ts=(
-                    datetime.fromisoformat(ts_str.replace("Z", "+00:00"))
-                    if ts_str else datetime.now(UTC)
-                ),
+                ts=(datetime.fromisoformat(ts_str.replace("Z", "+00:00")) if ts_str else datetime.now(UTC)),
                 is_recurring=bool(row["is_recurring"]),
                 is_anomaly=bool(row["is_anomaly"]),
-                anomaly_score=(
-                    Decimal(str(row["anomaly_score"]))
-                    if row.get("anomaly_score") is not None else None
-                ),
+                anomaly_score=(Decimal(str(row["anomaly_score"])) if row.get("anomaly_score") is not None else None),
             )
         )
     return transactions
@@ -80,7 +73,7 @@ class AnomalyResult(BaseModel):
 
 def detect_anomaly(user_id: str) -> list[AnomalyResult]:
     """Basic Z-score or threshold-based anomaly detection on spend.
-    
+
     Returns transactions from the last 7 days that are > 3x the category average.
     """
     # Using SQL to compute category averages and join with recent transactions
@@ -104,10 +97,10 @@ def detect_anomaly(user_id: str) -> list[AnomalyResult]:
     start_date = (datetime.now(UTC) - timedelta(days=7)).isoformat()
     params = [
         {"name": "user_id", "value": {"stringValue": user_id}},
-        {"name": "start_date", "value": {"stringValue": start_date}}
+        {"name": "start_date", "value": {"stringValue": start_date}},
     ]
     records = execute_sql(sql, params)
-    
+
     anomalies = []
     for row in records:
         amt = Decimal(str(row["amount"]))
@@ -119,7 +112,7 @@ def detect_anomaly(user_id: str) -> list[AnomalyResult]:
                 amount=round(amt, 2),
                 merchant=row["merchant"],
                 category_avg=round(avg, 2),
-                multiplier=round(multiplier, 2)
+                multiplier=round(multiplier, 2),
             )
         )
     return anomalies
@@ -148,17 +141,17 @@ def subscription_scan(user_id: str) -> list[Subscription]:
     start_date = (datetime.now(UTC) - timedelta(days=90)).isoformat()
     params = [
         {"name": "user_id", "value": {"stringValue": user_id}},
-        {"name": "start_date", "value": {"stringValue": start_date}}
+        {"name": "start_date", "value": {"stringValue": start_date}},
     ]
     records = execute_sql(sql, params)
-    
+
     subscriptions = []
     for row in records:
         subscriptions.append(
             Subscription(
                 merchant=row["merchant"],
                 monthly_cost=round(Decimal(str(row["avg_cost"])), 2),
-                frequency_detected=int(row["freq"])
+                frequency_detected=int(row["freq"]),
             )
         )
     return subscriptions
@@ -177,10 +170,8 @@ def lifestyle_creep(user_id: str) -> list[LifestyleCreepResult]:
     now = datetime.now(UTC)
     current_month_start = now.replace(day=1, hour=0, minute=0, second=0).isoformat()
     # 3 months prior to current month
-    three_months_ago = (now.replace(day=1) - timedelta(days=90)).replace(
-        day=1, hour=0, minute=0, second=0
-    ).isoformat()
-    
+    three_months_ago = (now.replace(day=1) - timedelta(days=90)).replace(day=1, hour=0, minute=0, second=0).isoformat()
+
     sql = """
         WITH trailing_spend AS (
             SELECT category, SUM(amount) / 3 as avg_spend
@@ -208,22 +199,22 @@ def lifestyle_creep(user_id: str) -> list[LifestyleCreepResult]:
     params = [
         {"name": "user_id", "value": {"stringValue": user_id}},
         {"name": "current_month_start", "value": {"stringValue": current_month_start}},
-        {"name": "three_months_ago", "value": {"stringValue": three_months_ago}}
+        {"name": "three_months_ago", "value": {"stringValue": three_months_ago}},
     ]
     records = execute_sql(sql, params)
-    
+
     creep = []
     for row in records:
         curr = Decimal(str(row["total_spend"]))
         avg = Decimal(str(row["avg_spend"]))
         inc = ((curr - avg) / avg) * Decimal("100")
-        
+
         creep.append(
             LifestyleCreepResult(
                 category=row["category"],
                 current_month_spend=round(curr, 2),
                 trailing_3m_avg=round(avg, 2),
-                increase_pct=round(inc, 2)
+                increase_pct=round(inc, 2),
             )
         )
     return creep
@@ -242,7 +233,7 @@ def category_breakdown(user_id: str, month: int, year: int) -> list[CategoryBrea
         end_date = datetime(year + 1, 1, 1, tzinfo=UTC).isoformat()
     else:
         end_date = datetime(year, month + 1, 1, tzinfo=UTC).isoformat()
-        
+
     sql = """
         SELECT category, SUM(amount) as total_spend
         FROM finos.transactions t
@@ -255,22 +246,18 @@ def category_breakdown(user_id: str, month: int, year: int) -> list[CategoryBrea
     params = [
         {"name": "user_id", "value": {"stringValue": user_id}},
         {"name": "start_date", "value": {"stringValue": start_date}},
-        {"name": "end_date", "value": {"stringValue": end_date}}
+        {"name": "end_date", "value": {"stringValue": end_date}},
     ]
     records = execute_sql(sql, params)
-    
+
     total_all = sum(Decimal(str(r.get("total_spend") or 0)) for r in records)
-    
+
     breakdown = []
     for row in records:
         cat_total = Decimal(str(row.get("total_spend") or 0))
         pct = (cat_total / total_all) * Decimal("100") if total_all > 0 else Decimal("0")
         breakdown.append(
-            CategoryBreakdown(
-                category=row["category"],
-                total_spend=round(cat_total, 2),
-                percentage=round(pct, 2)
-            )
+            CategoryBreakdown(category=row["category"], total_spend=round(cat_total, 2), percentage=round(pct, 2))
         )
-    
+
     return sorted(breakdown, key=lambda x: x.total_spend, reverse=True)

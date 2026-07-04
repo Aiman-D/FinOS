@@ -37,7 +37,7 @@ export const ToastContainer: React.FC = () => {
               <h4 className="text-sm font-medium">{t.title}</h4>
               <p className="text-xs text-secondaryText mt-1 leading-relaxed">{t.message}</p>
             </div>
-            <button 
+            <button
               onClick={() => removeToast(t.id)}
               className="absolute top-4 right-4 text-[#888] hover:text-white transition-colors"
             >

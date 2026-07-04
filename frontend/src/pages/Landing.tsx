@@ -9,10 +9,10 @@ export const Landing: React.FC = () => {
 
   return (
     <div className="relative min-h-screen bg-[#050505] overflow-hidden text-white selection:bg-white/20">
-      
+
       {/* 3D Background */}
       <ThreeBackground />
-      
+
       {/* Subtle glowing gradients */}
       <div className="absolute top-[-20%] left-[-10%] w-[50%] h-[50%] bg-[#3b82f6] blur-[120px] rounded-full opacity-10 pointer-events-none" />
       <div className="absolute bottom-[-20%] right-[-10%] w-[50%] h-[50%] bg-[#8b5cf6] blur-[120px] rounded-full opacity-10 pointer-events-none" />
@@ -30,7 +30,7 @@ export const Landing: React.FC = () => {
           <a href="#security" className="hover:text-white transition-colors">Security</a>
           <a href="#agents" className="hover:text-white transition-colors">Agents</a>
         </div>
-        <button 
+        <button
           onClick={() => navigate('/login')}
           className="px-5 py-2 text-sm font-medium bg-white/10 hover:bg-white/20 border border-white/10 rounded-full transition-all backdrop-blur-md"
         >
@@ -50,7 +50,7 @@ export const Landing: React.FC = () => {
           <span className="text-xs font-medium text-secondaryText uppercase tracking-widest">FinOS V2 is Live</span>
         </motion.div>
 
-        <motion.h1 
+        <motion.h1
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, delay: 0.1, ease: "easeOut" }}
@@ -60,23 +60,23 @@ export const Landing: React.FC = () => {
           <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-white to-white/40">Autopilot.</span>
         </motion.h1>
 
-        <motion.p 
+        <motion.p
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, delay: 0.2, ease: "easeOut" }}
           className="text-lg md:text-xl text-secondaryText max-w-2xl mb-10 leading-relaxed font-light"
         >
-          The autonomous financial companion that monitors your accounts 24/7, detects anomalies, 
+          The autonomous financial companion that monitors your accounts 24/7, detects anomalies,
           and executes strategy across a network of 10 specialized AI agents.
         </motion.p>
 
-        <motion.div 
+        <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, delay: 0.3, ease: "easeOut" }}
           className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto"
         >
-          <button 
+          <button
             onClick={() => navigate('/login')}
             className="group px-8 py-4 bg-white text-black font-semibold rounded-full hover:bg-neutral-200 transition-all flex items-center justify-center gap-2 text-sm"
           >
@@ -98,7 +98,7 @@ export const Landing: React.FC = () => {
             </div>
             <h3 className="text-lg font-medium text-white mb-3">10 Specialized Agents</h3>
             <p className="text-sm text-secondaryText leading-relaxed">
-              From calculating tax harvesting to analyzing term life insurance gaps, a network of 
+              From calculating tax harvesting to analyzing term life insurance gaps, a network of
               isolated expert AIs running continuously over your data.
             </p>
           </div>
@@ -108,7 +108,7 @@ export const Landing: React.FC = () => {
             </div>
             <h3 className="text-lg font-medium text-white mb-3">Autopilot Execution</h3>
             <p className="text-sm text-secondaryText leading-relaxed">
-              Toggle level 2 autonomy. The Supervisor calculates mathematical yield maximums across 
+              Toggle level 2 autonomy. The Supervisor calculates mathematical yield maximums across
               competing tradeoffs and alerts you after executing the strategy.
             </p>
           </div>
@@ -118,7 +118,7 @@ export const Landing: React.FC = () => {
             </div>
             <h3 className="text-lg font-medium text-white mb-3">Zero-Trust Passkeys</h3>
             <p className="text-sm text-secondaryText leading-relaxed">
-              Enterprise-grade security. Log in instantly with FaceID/TouchID WebAuthn, backed by 
+              Enterprise-grade security. Log in instantly with FaceID/TouchID WebAuthn, backed by
               client-side anomaly locking.
             </p>
           </div>

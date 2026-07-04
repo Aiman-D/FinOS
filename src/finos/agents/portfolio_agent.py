@@ -4,7 +4,7 @@ from langchain_core.messages import SystemMessage
 from langchain_core.tools import tool
 
 from finos.agents.base import AgentState, get_llm
-from finos.tools import portfolio
+from finos.tools import portfolio, crypto
 
 
 @tool
@@ -37,12 +37,19 @@ def compare_benchmark(user_id: str) -> dict:
     return portfolio.compare_benchmark(user_id).model_dump()
 
 
+@tool
+def get_crypto_wallet_balance(wallet_address: str) -> dict:
+    """Check the on-chain ETH balance and USD value for a given wallet address."""
+    return crypto.get_wallet_balance(wallet_address).model_dump()
+
+
 PORTFOLIO_TOOLS = [
     get_prices,
     compute_drift,
     rebalance_calc,
     get_xirr,
     compare_benchmark,
+    get_crypto_wallet_balance,
 ]
 
 portfolio_llm = get_llm().bind_tools(PORTFOLIO_TOOLS)
@@ -52,8 +59,10 @@ def portfolio_node(state: AgentState) -> dict:
     """LangGraph node for the Portfolio Agent."""
     system_msg = SystemMessage(
         content=(
-            "You are the FinOS Portfolio Agent. Your job is to analyze the user's investment portfolio, "
-            "compute drift, suggest rebalancing, and track performance. "
+            "You are the FinOS Portfolio Agent. Your job is to analyze the user's asset allocation, "
+            "calculate drift, and suggest rebalancing trades. "
+            "You are also Crypto-aware. If the user provides an Ethereum wallet address, you can fetch their on-chain balance "
+            "and include it as a high-risk asset in their portfolio diversification strategy. "
             f"The current user's ID is {state.user_id}. Always use this user_id when calling tools. "
             "Never execute actual trades. Explain financial concepts in Indian context (₹, Lakhs, Crores, NSE)."
         )

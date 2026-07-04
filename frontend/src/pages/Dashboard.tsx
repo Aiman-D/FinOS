@@ -1,7 +1,8 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Activity, CreditCard, Target, PieChart } from 'lucide-react';
+import { Activity, CreditCard, Target, PieChart, Wallet } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { useWeb3 } from '../hooks/useWeb3';
 
 const data = [
   { name: 'Jan', value: 3800000 },
@@ -30,6 +31,8 @@ const MetricCard = ({ title, value, subtitle, icon: Icon }: any) => (
 );
 
 export const Dashboard: React.FC = () => {
+  const { address, balance, isConnecting, connectWallet, disconnectWallet } = useWeb3();
+
   return (
     <div className="min-h-screen bg-background p-6 lg:p-8">
       <div className="max-w-7xl mx-auto space-y-8">
@@ -38,13 +41,37 @@ export const Dashboard: React.FC = () => {
             <h1 className="text-3xl font-semibold text-white tracking-tight mb-1">Overview</h1>
             <p className="text-secondaryText text-sm">Your autonomous financial summary.</p>
           </div>
+          <div>
+            {address ? (
+              <button 
+                onClick={disconnectWallet}
+                className="px-4 py-2 bg-[#1a1a1a] hover:bg-[#222] border border-[#333] text-sm text-white rounded-lg flex items-center gap-2 transition-colors"
+              >
+                <div className="w-2 h-2 rounded-full bg-green-500"></div>
+                {address.substring(0, 6)}...{address.substring(38)}
+              </button>
+            ) : (
+              <button 
+                onClick={connectWallet}
+                disabled={isConnecting}
+                className="px-4 py-2 bg-white hover:bg-gray-200 text-sm text-black font-medium rounded-lg flex items-center gap-2 transition-colors"
+              >
+                <Wallet className="w-4 h-4" />
+                {isConnecting ? 'Connecting...' : 'Connect Wallet'}
+              </button>
+            )}
+          </div>
         </header>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           <MetricCard title="Net Worth" value="₹42,50,000" subtitle="+2.4% this month" icon={Activity} />
           <MetricCard title="Portfolio XIRR" value="14.2%" subtitle="Outperforming Nifty by 1.7%" icon={PieChart} />
           <MetricCard title="Debt Outstanding" value="₹12,40,000" subtitle="Next EMI in 4 days" icon={CreditCard} />
-          <MetricCard title="Goals on Track" value="3 / 4" subtitle="Retirement fund behind by ₹15k" icon={Target} />
+          {balance !== null ? (
+            <MetricCard title="Crypto Assets" value={`${balance} ETH`} subtitle="Fetched on-chain" icon={Wallet} />
+          ) : (
+            <MetricCard title="Goals on Track" value="3 / 4" subtitle="Retirement fund behind by ₹15k" icon={Target} />
+          )}
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

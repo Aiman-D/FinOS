@@ -7,10 +7,10 @@ import * as random from 'maath/random/dist/maath-random.esm';
 // 3D Particle Nebula Component
 function StarField(props: any) {
   const ref = useRef<any>(null);
-  
+
   // Generate 5000 random points in a sphere
   const sphere = useMemo(() => random.inSphere(new Float32Array(5000), { radius: 1.5 }), []);
-  
+
   useFrame((_, delta) => {
     if (ref.current) {
       ref.current.rotation.x -= delta / 10;

@@ -45,11 +45,11 @@ export const Login: React.FC = () => {
     <div className="min-h-screen bg-[#050505] flex items-center justify-center p-4 relative overflow-hidden">
       {/* 3D Background */}
       <ThreeBackground />
-      
+
       {/* Background glow */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-[#3b82f6] blur-[150px] rounded-full opacity-5 pointer-events-none" />
 
-      <motion.div 
+      <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.4 }}
@@ -77,8 +77,8 @@ export const Login: React.FC = () => {
         <form onSubmit={handleStandardLogin} className="space-y-4">
           <div>
             <label className="block text-xs font-medium text-secondaryText mb-1">Email Address</label>
-            <input 
-              type="email" 
+            <input
+              type="email"
               className="w-full bg-[#111] border border-white/10 rounded-lg px-4 py-3 text-white text-sm focus:outline-none focus:border-[#3b82f6] transition-colors"
               placeholder="you@example.com"
               value={email}
@@ -88,8 +88,8 @@ export const Login: React.FC = () => {
           </div>
           <div>
             <label className="block text-xs font-medium text-secondaryText mb-1">Password</label>
-            <input 
-              type="password" 
+            <input
+              type="password"
               className="w-full bg-[#111] border border-white/10 rounded-lg px-4 py-3 text-white text-sm focus:outline-none focus:border-[#3b82f6] transition-colors"
               placeholder="••••••••"
               value={password}
@@ -98,7 +98,7 @@ export const Login: React.FC = () => {
             />
           </div>
 
-          <button 
+          <button
             type="submit"
             disabled={isAuthenticating}
             className="w-full bg-white text-black font-semibold rounded-lg px-4 py-3 text-sm hover:bg-neutral-200 transition-colors flex justify-center items-center gap-2"
@@ -116,7 +116,7 @@ export const Login: React.FC = () => {
         </div>
 
         <div className="mt-8">
-          <button 
+          <button
             onClick={handlePasskeyLogin}
             disabled={isAuthenticating}
             className="w-full bg-[#111] border border-white/10 text-white font-medium rounded-lg px-4 py-4 text-sm hover:bg-[#1a1a1a] transition-all flex flex-col items-center justify-center gap-2 group"
@@ -126,7 +126,7 @@ export const Login: React.FC = () => {
             <span className="text-[10px] text-secondaryText block">FaceID / TouchID (Zero-Trust)</span>
           </button>
         </div>
-        
+
         <p className="mt-6 text-center text-xs text-secondaryText">
           End-to-End Encrypted. FinOS never stores raw passwords.
         </p>

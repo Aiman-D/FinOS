@@ -16,17 +16,21 @@ class AuthSettings(BaseSettings):
     algorithm: str = "HS256"
     access_token_expire_minutes: int = 1440  # 24 hours
 
+
 settings = AuthSettings()
 router = APIRouter(prefix="/auth", tags=["auth"])
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="auth/token")
+
 
 class Token(BaseModel):
     access_token: str
     token_type: str
 
+
 class LoginRequest(BaseModel):
     user_id: str
     password: str
+
 
 def create_access_token(data: dict, expires_delta: timedelta | None = None) -> str:
     """Create a signed JWT access token."""
@@ -38,6 +42,7 @@ def create_access_token(data: dict, expires_delta: timedelta | None = None) -> s
     to_encode.update({"exp": expire})
     encoded_jwt = jwt.encode(to_encode, settings.secret_key, algorithm=settings.algorithm)
     return encoded_jwt
+
 
 async def get_current_user(token: Annotated[str, Depends(oauth2_scheme)]) -> str:
     """Dependency to validate JWT and return the current user ID."""
@@ -55,6 +60,7 @@ async def get_current_user(token: Annotated[str, Depends(oauth2_scheme)]) -> str
         raise credentials_exception from None
     return user_id
 
+
 @router.post("/token", response_model=Token)
 async def login_for_access_token(login: LoginRequest):
     """Authenticate a user and return a JWT."""
@@ -62,9 +68,7 @@ async def login_for_access_token(login: LoginRequest):
     # For this skeleton, we just check if password is not empty.
     if not login.password:
         raise HTTPException(status_code=400, detail="Password is required")
-        
+
     access_token_expires = timedelta(minutes=settings.access_token_expire_minutes)
-    access_token = create_access_token(
-        data={"sub": login.user_id}, expires_delta=access_token_expires
-    )
+    access_token = create_access_token(data={"sub": login.user_id}, expires_delta=access_token_expires)
     return Token(access_token=access_token, token_type="bearer")

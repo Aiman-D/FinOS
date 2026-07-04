@@ -24,18 +24,16 @@ def retirement_node(state: AgentState) -> dict:
             "Explain what the FIRE number means and how close they are to it in an encouraging way."
         )
     )
-    
+
     agent_llm = get_llm().bind_tools(RETIREMENT_TOOLS)
-    
+
     context_msgs = []
     if state.memory_context:
-        context_msgs = [
-            SystemMessage(content=f"User Memory/Context:\n{'- ' + chr(10).join(state.memory_context)}")
-        ]
-        
+        context_msgs = [SystemMessage(content=f"User Memory/Context:\n{'- ' + chr(10).join(state.memory_context)}")]
+
     messages = [system_msg] + context_msgs + state.messages
     response = agent_llm.invoke(messages)
-    
+
     # We rename the agent output so the merger knows who said what
     response.name = "retirement_agent"
     return {"messages": [response]}

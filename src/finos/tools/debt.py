@@ -3,9 +3,8 @@
 from datetime import date
 from decimal import Decimal
 
-from pydantic import BaseModel
-
 from finos.tools.db import execute_sql
+from pydantic import BaseModel
 
 
 class Loan(BaseModel):
@@ -32,7 +31,7 @@ def get_emis(user_id: str) -> list[Loan]:
     """
     params = [{"name": "user_id", "value": {"stringValue": user_id}}]
     records = execute_sql(sql, params)
-    
+
     loans = []
     for row in records:
         next_due_str = row.get("next_due")
@@ -72,22 +71,22 @@ def amortise(loan_id: str, user_id: str) -> list[AmortizationRow]:
     balance = target_loan.outstanding
     monthly_rate = (target_loan.rate / Decimal("100")) / Decimal("12")
     emi = target_loan.emi
-    
+
     schedule = []
     month = 1
-    
+
     # Safety cap at 360 months (30 years) to prevent infinite loops
     while balance > 0 and month <= 360:
         interest = balance * monthly_rate
         principal = emi - interest
-        
+
         # Adjust last payment
         if principal > balance:
             principal = balance
             emi = principal + interest
-            
+
         closing = balance - principal
-        
+
         schedule.append(
             AmortizationRow(
                 month=month,
@@ -100,7 +99,7 @@ def amortise(loan_id: str, user_id: str) -> list[AmortizationRow]:
         )
         balance = closing
         month += 1
-        
+
     return schedule
 
 
@@ -118,7 +117,7 @@ def payoff_rank(user_id: str) -> list[PayoffRank]:
     loans = get_emis(user_id)
     # Sort by rate descending, then outstanding ascending
     sorted_loans = sorted(loans, key=lambda x: (-x.rate, x.outstanding))
-    
+
     return [
         PayoffRank(
             loan_id=loan.id,
@@ -126,7 +125,7 @@ def payoff_rank(user_id: str) -> list[PayoffRank]:
             loan_type=loan.loan_type,
             rate=loan.rate,
             outstanding=loan.outstanding,
-            rank=i + 1
+            rank=i + 1,
         )
         for i, loan in enumerate(sorted_loans)
     ]
@@ -168,7 +167,7 @@ def interest_saved(loan_id: str, user_id: str, prepayment_amount: Decimal) -> Pr
     balance = target_loan.outstanding - prepayment_amount
     if balance < 0:
         balance = Decimal("0")
-    
+
     new_interest = Decimal("0")
     new_months = 0
     while balance > 0 and new_months <= 360:
@@ -186,7 +185,7 @@ def interest_saved(loan_id: str, user_id: str, prepayment_amount: Decimal) -> Pr
         original_interest=round(original_interest, 2),
         new_interest=round(new_interest, 2),
         interest_saved=round(original_interest - new_interest, 2),
-        months_saved=original_months - new_months
+        months_saved=original_months - new_months,
     )
 
 
@@ -203,9 +202,9 @@ def credit_utilisation(user_id: str) -> CreditUtilisation:
     # We assume 'balance' represents the outstanding, but we need limit.
     # The prompt doesn't specify limit in accounts schema, so we will approximate
     # or assume 'balance' is the limit and we get outstanding from transactions,
-    # or vice versa. Since schema is limited, let's assume limit is stored in a 
+    # or vice versa. Since schema is limited, let's assume limit is stored in a
     # metadata column or we use a fixed limit for now.
-    
+
     sql = """
         SELECT SUM(balance) as outstanding
         FROM finos.accounts
@@ -213,17 +212,13 @@ def credit_utilisation(user_id: str) -> CreditUtilisation:
     """
     params = [{"name": "user_id", "value": {"stringValue": user_id}}]
     records = execute_sql(sql, params)
-    
+
     outstanding = Decimal(str(records[0].get("outstanding") or 0)) if records else Decimal("0")
-    
+
     # Mocking total limit as 5,00,000 for this skeleton since limit is missing
     # from accounts table schema
     total_limit = Decimal("500000")
-    
+
     pct = (outstanding / total_limit) * Decimal("100") if total_limit > 0 else Decimal("0")
-    
-    return CreditUtilisation(
-        total_limit=total_limit,
-        total_outstanding=outstanding,
-        utilisation_pct=round(pct, 2)
-    )
+
+    return CreditUtilisation(total_limit=total_limit, total_outstanding=outstanding, utilisation_pct=round(pct, 2))

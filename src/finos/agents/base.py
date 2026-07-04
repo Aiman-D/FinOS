@@ -10,14 +10,14 @@ from pydantic import BaseModel
 
 class AgentState(BaseModel):
     """The state shared across all agents in the LangGraph."""
-    
+
     user_id: str
     messages: Annotated[list[AnyMessage], add_messages]
     agents_fired: list[str] = []
-    
+
     # Context injected by memory agent
     memory_context: list[str] = []
-    
+
     autopilot_enabled: bool = False
 
 

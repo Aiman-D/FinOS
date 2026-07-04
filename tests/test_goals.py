@@ -18,13 +18,13 @@ def test_track_progress(mock_execute_sql):
             "current_saved": "1000000",
             "monthly_contribution": "50000",
             "priority": 1,
-            "status": "active"
+            "status": "active",
         }
     ]
-    
+
     results = track_progress("test_user_1")
     assert len(results) == 1
-    
+
     res = results[0]
     assert res.progress_pct == Decimal("20.00")
     assert res.months_remaining == 24
@@ -44,10 +44,10 @@ def test_monthly_required(mock_get_goals):
             current_saved=Decimal("0"),
             monthly_contribution=Decimal("0"),
             priority=1,
-            status="active"
+            status="active",
         )
     ]
-    
+
     # 1 year away, target 120k, 0 saved. Required without interest is 10k/month.
     # With 10% interest, it will be slightly less than 10k/mo.
     result = monthly_required("goal_2", "test_user")

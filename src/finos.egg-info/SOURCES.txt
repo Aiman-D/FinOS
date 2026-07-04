@@ -13,6 +13,7 @@ src/finos/agents/goal_agent.py
 src/finos/agents/graph.py
 src/finos/agents/memory.py
 src/finos/agents/portfolio_agent.py
+src/finos/agents/retirement_agent.py
 src/finos/agents/spend_agent.py
 src/finos/agents/supervisor.py
 src/finos/agents/tax_agent.py
@@ -31,6 +32,7 @@ src/finos/tools/db.py
 src/finos/tools/debt.py
 src/finos/tools/goals.py
 src/finos/tools/portfolio.py
+src/finos/tools/retirement.py
 src/finos/tools/spend.py
 src/finos/tools/tax.py
 src/lambda/agent-runner/index.py

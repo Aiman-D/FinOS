@@ -28,7 +28,7 @@ def get_pg_connection():
         database=os.getenv("RDS_DB", "finos"),
         user=os.getenv("RDS_USER", "postgres"),
         password=os.getenv("RDS_PASSWORD", "postgres"),
-        port=os.getenv("RDS_PORT", "5432")
+        port=os.getenv("RDS_PORT", "5432"),
     )
     register_vector(conn)
     return conn
@@ -36,7 +36,7 @@ def get_pg_connection():
 
 def _generate_embedding(text: str) -> list[float]:
     """Generate a vector embedding for the text.
-    
+
     This is a mocked function. In production, this calls a bedrock/openai embedding model.
     """
     # Mocking a 1536-dimensional vector for pgvector
@@ -46,7 +46,7 @@ def _generate_embedding(text: str) -> list[float]:
 def store_memory(user_id: str, content: str, memory_type: str) -> bool:
     """Store a new piece of memory for a user in the pgvector database."""
     embedding = _generate_embedding(content)
-    
+
     try:
         with get_pg_connection() as conn:
             with conn.cursor() as cur:
@@ -55,14 +55,7 @@ def store_memory(user_id: str, content: str, memory_type: str) -> bool:
                     INSERT INTO user_memory (user_id, content, embedding, memory_type, created_at, last_accessed)
                     VALUES (%s, %s, %s, %s, %s, %s)
                     """,
-                    (
-                        user_id,
-                        content,
-                        embedding,
-                        memory_type,
-                        datetime.now(UTC),
-                        datetime.now(UTC)
-                    )
+                    (user_id, content, embedding, memory_type, datetime.now(UTC), datetime.now(UTC)),
                 )
             conn.commit()
         return True
@@ -75,7 +68,7 @@ def store_memory(user_id: str, content: str, memory_type: str) -> bool:
 def retrieve_context(user_id: str, query: str, limit: int = 5) -> list[MemoryRecord]:
     """Retrieve relevant memory context for a given query using pgvector similarity search."""
     query_embedding = _generate_embedding(query)
-    
+
     try:
         with get_pg_connection() as conn:
             with conn.cursor() as cur:
@@ -88,24 +81,24 @@ def retrieve_context(user_id: str, query: str, limit: int = 5) -> list[MemoryRec
                     ORDER BY embedding <=> %s
                     LIMIT %s
                     """,
-                    (query_embedding, user_id, query_embedding, limit)
+                    (query_embedding, user_id, query_embedding, limit),
                 )
-                
+
                 records = cur.fetchall()
-                
+
                 # Update last_accessed for the retrieved records
                 if records:
                     record_ids = [r[0] for r in records]
                     cur.execute(
                         """
-                        UPDATE user_memory 
-                        SET last_accessed = %s 
+                        UPDATE user_memory
+                        SET last_accessed = %s
                         WHERE id = ANY(%s)
                         """,
-                        (datetime.now(UTC), record_ids)
+                        (datetime.now(UTC), record_ids),
                     )
                 conn.commit()
-                
+
         memories = []
         for row in records:
             memories.append(
@@ -116,7 +109,7 @@ def retrieve_context(user_id: str, query: str, limit: int = 5) -> list[MemoryRec
                     memory_type=row[3],
                     created_at=row[4],
                     last_accessed=row[5],
-                    similarity_score=float(row[6])
+                    similarity_score=float(row[6]),
                 )
             )
         return memories

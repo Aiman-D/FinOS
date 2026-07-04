@@ -4,9 +4,8 @@ import math
 from datetime import date
 from decimal import Decimal
 
-from pydantic import BaseModel
-
 from finos.tools.db import execute_sql
+from pydantic import BaseModel
 
 
 class Goal(BaseModel):
@@ -31,7 +30,7 @@ def get_goals(user_id: str) -> list[Goal]:
     """
     params = [{"name": "user_id", "value": {"stringValue": user_id}}]
     records = execute_sql(sql, params)
-    
+
     goals = []
     for row in records:
         td = row.get("target_date")
@@ -64,30 +63,25 @@ def track_progress(user_id: str) -> list[GoalProgress]:
     goals = get_goals(user_id)
     results = []
     today = date.today()
-    
+
     for g in goals:
-        progress = (
-            (g.current_saved / g.target_amount) * Decimal("100")
-            if g.target_amount > 0 else Decimal("100")
-        )
+        progress = (g.current_saved / g.target_amount) * Decimal("100") if g.target_amount > 0 else Decimal("100")
         months_remaining = 0
         if g.target_date:
-            months_remaining = (
-                (g.target_date.year - today.year) * 12 + g.target_date.month - today.month
-            )
-            
+            months_remaining = (g.target_date.year - today.year) * 12 + g.target_date.month - today.month
+
         # Simplified on-track logic:
         # Is current_saved + (monthly_contribution * months_remaining) >= target_amount?
         expected_final = g.current_saved + (g.monthly_contribution * max(0, months_remaining))
         on_track = expected_final >= g.target_amount
-        
+
         results.append(
             GoalProgress(
                 goal_id=g.id,
                 name=g.name,
                 progress_pct=round(progress, 2),
                 on_track=on_track,
-                months_remaining=max(0, months_remaining)
+                months_remaining=max(0, months_remaining),
             )
         )
     return results
@@ -103,19 +97,17 @@ def compute_gap(user_id: str) -> list[GoalGap]:
     goals = get_goals(user_id)
     results = []
     today = date.today()
-    
+
     for g in goals:
         months_remaining = 0
         if g.target_date:
-            months_remaining = (
-                (g.target_date.year - today.year) * 12 + g.target_date.month - today.month
-            )
-            
+            months_remaining = (g.target_date.year - today.year) * 12 + g.target_date.month - today.month
+
         expected_final = g.current_saved + (g.monthly_contribution * max(0, months_remaining))
         shortfall = max(Decimal("0"), g.target_amount - expected_final)
-        
+
         results.append(GoalGap(goal_id=g.id, shortfall=round(shortfall, 2)))
-        
+
     return results
 
 
@@ -126,37 +118,35 @@ class MonthlyRequired(BaseModel):
     difference: Decimal
 
 
-def monthly_required(
-    goal_id: str, user_id: str, assumed_return_pct: Decimal = Decimal("10.0")
-) -> MonthlyRequired:
+def monthly_required(goal_id: str, user_id: str, assumed_return_pct: Decimal = Decimal("10.0")) -> MonthlyRequired:
     """Determine required monthly SIP to meet a goal, assuming a specified annual return."""
     goals = get_goals(user_id)
     target_goal = next((g for g in goals if g.id == goal_id), None)
     if not target_goal:
         raise ValueError(f"Goal {goal_id} not found")
-        
+
     today = date.today()
     months_remaining = 0
     if target_goal.target_date:
         months_remaining = (
             (target_goal.target_date.year - today.year) * 12 + target_goal.target_date.month - today.month
         )
-        
+
     if months_remaining <= 0:
         req = max(Decimal("0"), target_goal.target_amount - target_goal.current_saved)
         return MonthlyRequired(
             goal_id=goal_id,
             required_monthly=req,
             current_monthly=target_goal.monthly_contribution,
-            difference=req - target_goal.monthly_contribution
+            difference=req - target_goal.monthly_contribution,
         )
-        
+
     monthly_rate = (assumed_return_pct / Decimal("100")) / Decimal("12")
-    
+
     # Future value of current savings
     fv_current = target_goal.current_saved * ((Decimal("1") + monthly_rate) ** months_remaining)
     remaining_target = max(Decimal("0"), target_goal.target_amount - fv_current)
-    
+
     if remaining_target == 0:
         req = Decimal("0")
     else:
@@ -165,12 +155,12 @@ def monthly_required(
         factor = (((Decimal("1") + monthly_rate) ** months_remaining) - Decimal("1")) / monthly_rate
         # Assuming end of month contributions for simplicity
         req = remaining_target / factor
-        
+
     return MonthlyRequired(
         goal_id=goal_id,
         required_monthly=round(req, 2),
         current_monthly=target_goal.monthly_contribution,
-        difference=round(req - target_goal.monthly_contribution, 2)
+        difference=round(req - target_goal.monthly_contribution, 2),
     )
 
 
@@ -183,29 +173,29 @@ class GoalImpact(BaseModel):
 
 
 def goal_impact(goal_id: str, user_id: str, expense_amount: Decimal) -> GoalImpact:
-    """Re-calculate goal completion date after a simulated expense 
+    """Re-calculate goal completion date after a simulated expense
     taking away from current_saved."""
     goals = get_goals(user_id)
     target_goal = next((g for g in goals if g.id == goal_id), None)
     if not target_goal:
         raise ValueError(f"Goal {goal_id} not found")
-        
+
     if target_goal.monthly_contribution <= 0:
         raise ValueError("Cannot calculate impact without a monthly contribution")
-        
+
     # Original time to goal
     remaining_original = max(Decimal("0"), target_goal.target_amount - target_goal.current_saved)
     original_months = math.ceil(remaining_original / target_goal.monthly_contribution)
-    
+
     # New time to goal
     new_saved = target_goal.current_saved - expense_amount
     remaining_new = max(Decimal("0"), target_goal.target_amount - new_saved)
     new_months = math.ceil(remaining_new / target_goal.monthly_contribution)
-    
+
     return GoalImpact(
         goal_id=goal_id,
         expense_amount=expense_amount,
         original_months_remaining=original_months,
         new_months_remaining=new_months,
-        delay_in_months=new_months - original_months
+        delay_in_months=new_months - original_months,
     )
