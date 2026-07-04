@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  backend:
+    build: 
+      context: .
+      dockerfile: Dockerfile.backend
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql://user:password@postgres:5432/finos
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-mock}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - finos_network
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    ports:
+      - "5173:80" # Map 5173 on host to 80 in container for Nginx
+    depends_on:
+      - backend
+    networks:
+      - finos_network
+
+  postgres:
+    image: ankane/pgvector:v0.5.1
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: finos
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user -d finos"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - finos_network
+
+networks:
+  finos_network:
+    driver: bridge
+
+volumes:
+  postgres_data:

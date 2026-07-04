@@ -78,6 +78,41 @@ export const Preferences: React.FC = () => {
           )}
         </div>
 
+        {/* Developer Sandbox */}
+        <div className="glass-panel p-6 border-dashed border-[#ef4444]/30">
+          <h2 className="text-sm font-medium text-[#ef4444] flex items-center gap-2 mb-4">
+            Developer Sandbox
+          </h2>
+          <div className="flex gap-4">
+            <button 
+              onClick={async () => {
+                await fetch('http://localhost:8000/push/trigger-anomaly', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ user_id: 'dev_user', anomaly_type: 'spend' })
+                });
+                alert('Spend Anomaly Triggered! Check your terminal for the mock WhatsApp/Email log.');
+              }}
+              className="px-4 py-2 bg-[#ef4444]/10 hover:bg-[#ef4444]/20 border border-[#ef4444]/20 text-[#ef4444] text-xs font-medium rounded transition-colors"
+            >
+              Simulate Spend Anomaly
+            </button>
+            <button 
+              onClick={async () => {
+                await fetch('http://localhost:8000/push/trigger-anomaly', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ user_id: 'dev_user', anomaly_type: 'portfolio' })
+                });
+                alert('Portfolio Anomaly Triggered! Check your terminal for the mock WhatsApp/Email log.');
+              }}
+              className="px-4 py-2 bg-[#ef4444]/10 hover:bg-[#ef4444]/20 border border-[#ef4444]/20 text-[#ef4444] text-xs font-medium rounded transition-colors"
+            >
+              Simulate Portfolio Drift
+            </button>
+          </div>
+        </div>
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
           {/* Agent Permissions */}
           <div className="space-y-6">

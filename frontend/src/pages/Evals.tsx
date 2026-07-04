@@ -1,17 +1,28 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { ShieldCheck, AlertOctagon, BrainCircuit, Activity } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 
-// Mock data representing historical eval runs across CI/CD deployments
-const mockHistory = [
-  { run: 'v0.9.1', passRate: 72, hallucination: 0.15 },
-  { run: 'v0.9.2', passRate: 78, hallucination: 0.12 },
-  { run: 'v0.9.3', passRate: 85, hallucination: 0.05 },
-  { run: 'v0.9.4', passRate: 88, hallucination: 0.02 },
-  { run: 'v1.0.0', passRate: 94, hallucination: 0.00 },
-];
-
 export const Evals: React.FC = () => {
+  const [data, setData] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetch('http://localhost:8000/evals/results')
+      .then(res => res.json())
+      .then(d => {
+        setData(d);
+        setLoading(false);
+      })
+      .catch(e => {
+        console.error(e);
+        setLoading(false);
+      });
+  }, []);
+
+  if (loading || !data) {
+    return <div className="min-h-screen bg-background p-6 flex items-center justify-center text-white">Loading Evals...</div>;
+  }
+
   return (
     <div className="min-h-screen bg-background p-6 lg:p-8">
       <div className="max-w-6xl mx-auto space-y-8">
@@ -37,7 +48,7 @@ export const Evals: React.FC = () => {
               <ShieldCheck size={16} />
               <span className="text-xs font-medium uppercase tracking-wider">Pass Rate</span>
             </div>
-            <p className="text-3xl font-semibold text-white">94.0%</p>
+            <p className="text-3xl font-semibold text-white">{data.current.passRate.toFixed(1)}%</p>
             <p className="text-xs text-[#22c55e] mt-1">↑ 6% from last run</p>
           </div>
           
@@ -46,7 +57,7 @@ export const Evals: React.FC = () => {
               <AlertOctagon size={16} />
               <span className="text-xs font-medium uppercase tracking-wider">Hallucination Score</span>
             </div>
-            <p className="text-3xl font-semibold text-white">0.00</p>
+            <p className="text-3xl font-semibold text-white">{data.current.hallucination.toFixed(2)}</p>
             <p className="text-xs text-[#22c55e] mt-1">Target: &lt; 0.05</p>
           </div>
           
@@ -55,7 +66,7 @@ export const Evals: React.FC = () => {
               <BrainCircuit size={16} />
               <span className="text-xs font-medium uppercase tracking-wider">Routing Accuracy</span>
             </div>
-            <p className="text-3xl font-semibold text-white">98.2%</p>
+            <p className="text-3xl font-semibold text-white">{data.current.routingAccuracy.toFixed(1)}%</p>
             <p className="text-xs text-secondaryText mt-1">Supervisor correctly routed</p>
           </div>
           
@@ -64,7 +75,7 @@ export const Evals: React.FC = () => {
               <Activity size={16} />
               <span className="text-xs font-medium uppercase tracking-wider">Avg Latency</span>
             </div>
-            <p className="text-3xl font-semibold text-white">1.8s</p>
+            <p className="text-3xl font-semibold text-white">{data.current.avgLatency.toFixed(1)}s</p>
             <p className="text-xs text-[#22c55e] mt-1">Well within 3s SLA</p>
           </div>
         </div>
@@ -75,7 +86,7 @@ export const Evals: React.FC = () => {
             <h3 className="text-sm font-medium text-white mb-6">Historical Pass Rate (%)</h3>
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={mockHistory}>
+                <AreaChart data={data.history}>
                   <defs>
                     <linearGradient id="passGradient" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%" stopColor="#22c55e" stopOpacity={0.3}/>
@@ -98,7 +109,7 @@ export const Evals: React.FC = () => {
             <h3 className="text-sm font-medium text-white mb-6">Hallucination Index (Lower is better)</h3>
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={mockHistory}>
+                <AreaChart data={data.history}>
                   <defs>
                     <linearGradient id="halGradient" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%" stopColor="#ef4444" stopOpacity={0.3}/>
