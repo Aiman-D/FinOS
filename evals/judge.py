@@ -1,6 +1,6 @@
 """The Judge Model that evaluates the FinOS agent outputs."""
 
-from langchain_anthropic import ChatAnthropic
+from langchain_groq import ChatGroq
 from langchain_core.prompts import ChatPromptTemplate
 from pydantic import BaseModel, Field
 
@@ -39,7 +39,7 @@ def evaluate_run(test_case: TestCase, actual_answer: str, actual_agents_fired: l
     For this demo, we use Claude 3 Opus.
     """
     import os
-    if os.getenv("ANTHROPIC_API_KEY") == "mock" or not os.getenv("ANTHROPIC_API_KEY"):
+    if os.getenv("GROQ_API_KEY") == "mock" or not os.getenv("GROQ_API_KEY"):
         print("Using MOCK judge because no API key is set.")
         return EvalResult(
             factual_accuracy=0.9,
@@ -49,7 +49,7 @@ def evaluate_run(test_case: TestCase, actual_answer: str, actual_agents_fired: l
             reasoning="MOCK: Output is factually correct and hallucination-free."
         )
 
-    llm = ChatAnthropic(model="claude-3-opus-20240229", temperature=0)
+    llm = ChatGroq(model="llama3-70b-8192", temperature=0)
     judge_llm = llm.with_structured_output(EvalResult)
 
     prompt = ChatPromptTemplate.from_messages(

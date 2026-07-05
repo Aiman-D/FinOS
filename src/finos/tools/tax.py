@@ -3,8 +3,9 @@
 from decimal import Decimal
 from typing import Literal
 
-from finos.tools.db import execute_sql
 from pydantic import BaseModel
+
+from finos.tools.db import execute_sql
 
 
 class CapitalGains(BaseModel):

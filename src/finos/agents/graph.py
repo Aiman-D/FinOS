@@ -6,6 +6,7 @@ from langgraph.graph import END, StateGraph
 from langgraph.prebuilt import ToolNode
 
 from finos.agents.base import AgentState
+from finos.agents.data_scientist import DATA_SCIENTIST_TOOLS, data_scientist_node
 from finos.agents.debt_agent import DEBT_TOOLS, debt_node
 from finos.agents.goal_agent import GOAL_TOOLS, goal_node
 from finos.agents.portfolio_agent import PORTFOLIO_TOOLS, portfolio_node
@@ -13,7 +14,6 @@ from finos.agents.retirement_agent import RETIREMENT_TOOLS, retirement_node
 from finos.agents.spend_agent import SPEND_TOOLS, spend_node
 from finos.agents.supervisor import merger_node, supervisor_node
 from finos.agents.tax_agent import TAX_TOOLS, tax_node
-from finos.agents.data_scientist import DATA_SCIENTIST_TOOLS, data_scientist_node
 
 
 def should_route_to(state: AgentState) -> list[str]:

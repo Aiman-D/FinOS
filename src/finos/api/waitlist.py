@@ -1,7 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, EmailStr
-from sqlmodel import Session
 from sqlalchemy.exc import IntegrityError
+from sqlmodel import Session
+
 from finos.db.engine import get_session
 from finos.db.models import WaitlistLead
 

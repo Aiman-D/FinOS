@@ -4,12 +4,12 @@ import argparse
 import time
 from uuid import uuid4
 
-from finos.agents.graph import build_graph
 from langchain_core.messages import HumanMessage
 
 from evals.db import log_eval_run
 from evals.judge import evaluate_run
 from evals.test_suite import TestCase, get_full_suite, get_smoke_suite
+from finos.agents.graph import build_graph
 
 
 def run_test(test_case: TestCase, graph) -> bool:
@@ -30,7 +30,7 @@ def run_test(test_case: TestCase, graph) -> bool:
     # Try running the graph
     try:
         import os
-        if os.getenv("ANTHROPIC_API_KEY") == "mock" or not os.getenv("ANTHROPIC_API_KEY"):
+        if os.getenv("GROQ_API_KEY") == "mock" or not os.getenv("GROQ_API_KEY"):
             print("Using MOCK agent execution because no API key is set.")
             actual_answer = "Mocked answer because no API key."
             actual_agents_fired = test_case.expected_agents

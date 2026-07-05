@@ -73,16 +73,15 @@ async def login_for_access_token(login: LoginRequest):
 
 
 # --- WEBAUTHN (PASSKEYS) ---
-from webauthn import (
-    generate_registration_options,
-    verify_registration_response,
-    generate_authentication_options,
-    verify_authentication_response,
-    options_to_json,
-    base64url_to_bytes,
-)
-from webauthn.helpers.structs import RegistrationCredential, AuthenticationCredential
 from fastapi import Request
+from webauthn import (
+    base64url_to_bytes,
+    generate_authentication_options,
+    generate_registration_options,
+    options_to_json,
+    verify_authentication_response,
+    verify_registration_response,
+)
 
 RP_ID = "localhost"
 RP_NAME = "FinOS"

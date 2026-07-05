@@ -1,7 +1,8 @@
-import pytest
-from unittest.mock import patch, MagicMock
 from decimal import Decimal
+from unittest.mock import patch
+
 from finos.tools.crypto import get_wallet_balance
+
 
 @patch('finos.tools.crypto.w3')
 def test_get_wallet_balance_connected(mock_w3):

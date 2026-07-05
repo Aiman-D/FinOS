@@ -92,6 +92,7 @@ export const Landing: React.FC = () => {
                   form.reset();
                 }
               } catch (err) {
+                console.error(err);
                 alert("Failed to join waitlist.");
               }
             }}

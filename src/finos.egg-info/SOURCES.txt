@@ -22,9 +22,13 @@ src/finos/agents/v2_extensions.py
 src/finos/api/__init__.py
 src/finos/api/agent.py
 src/finos/api/auth.py
+src/finos/api/billing.py
 src/finos/api/main.py
+src/finos/api/waitlist.py
 src/finos/data/__init__.py
 src/finos/data/nse_client.py
+src/finos/db/engine.py
+src/finos/db/models.py
 src/finos/push/__init__.py
 src/finos/push/email.py
 src/finos/push/evaluator.py

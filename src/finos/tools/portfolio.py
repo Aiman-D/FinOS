@@ -3,8 +3,9 @@
 from decimal import Decimal
 from typing import Any
 
-from finos.tools.db import execute_sql
 from pydantic import BaseModel, Field
+
+from finos.tools.db import execute_sql
 
 
 class Holding(BaseModel):

@@ -1,4 +1,5 @@
 from decimal import Decimal
+
 from pydantic import BaseModel
 from web3 import Web3
 
@@ -33,6 +34,6 @@ def get_wallet_balance(wallet_address: str) -> CryptoBalance:
             balance_usd=round(usd_balance, 2),
             is_connected=True
         )
-    except Exception as e:
+    except Exception:
         # Fallback if invalid address or RPC failure
         return CryptoBalance(wallet_address=wallet_address, balance_eth=Decimal("0"), balance_usd=Decimal("0"), is_connected=False)

@@ -1,13 +1,14 @@
 """Main entry point for the FinOS FastAPI backend."""
 
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from finos.api import agent, auth
-
-from contextlib import asynccontextmanager
 from finos.db.engine import create_db_and_tables
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -34,9 +35,11 @@ app.include_router(auth.router)
 app.include_router(agent.router)
 
 from finos.api import billing
+
 app.include_router(billing.router)
 
 from finos.api import waitlist
+
 app.include_router(waitlist.router)
 
 class HealthResponse(BaseModel):
@@ -54,8 +57,8 @@ class PushAnomalyRequest(BaseModel):
 @app.post("/push/trigger-anomaly", tags=["push"])
 async def trigger_anomaly(req: PushAnomalyRequest):
     """Simulate an anomaly that triggers an autonomous push notification."""
-    from finos.push.whatsapp import send_whatsapp
     from finos.push.email import send_email
+    from finos.push.whatsapp import send_whatsapp
     
     if req.anomaly_type == 'spend':
         msg = "⚠️ FinOS Alert: Unusual spend detected. ₹12,400 charged at Zomato. Is this you?"

@@ -4,7 +4,7 @@ from langchain_core.messages import SystemMessage
 from langchain_core.tools import tool
 
 from finos.agents.base import AgentState, get_llm
-from finos.tools import portfolio, crypto
+from finos.tools import crypto, portfolio
 
 
 @tool
