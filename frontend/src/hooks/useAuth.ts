@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { API_BASE } from '../config';
 
 export const useAuth = () => {
   const [token, setToken] = useState<string | null>(localStorage.getItem('token'));
@@ -23,7 +24,7 @@ export const useAuth = () => {
   const login = async (id: string, pass: string) => {
     try {
       // Stub for actual API call to /auth/login
-      const res = await fetch('http://localhost:8000/auth/login', {
+      const res = await fetch(`${API_BASE}/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams({ username: id, password: pass }),

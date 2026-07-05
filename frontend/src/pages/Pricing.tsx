@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-const API_BASE = 'http://localhost:8000';
+import { API_BASE } from '../config';
 
 export const Pricing: React.FC = () => {
   const [loading, setLoading] = useState(false);
@@ -28,7 +28,7 @@ export const Pricing: React.FC = () => {
       <div className="max-w-4xl w-full text-center">
         <h1 className="text-4xl font-bold text-white tracking-tight mb-4">Upgrade to FinOS Pro</h1>
         <p className="text-secondaryText mb-12">Unlock the full power of autonomous financial multi-agents.</p>
-        
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
           {/* Basic Tier */}
           <div className="bg-[#111] border border-[#333] rounded-2xl p-8 text-left relative flex flex-col">
@@ -84,7 +84,7 @@ export const Pricing: React.FC = () => {
                 Live 3D Wealth City & Projections
               </li>
             </ul>
-            <button 
+            <button
               onClick={handleUpgrade}
               disabled={loading}
               className="w-full py-3 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-medium transition-colors disabled:opacity-50"

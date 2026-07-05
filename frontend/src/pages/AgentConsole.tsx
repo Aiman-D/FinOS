@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Send, Bot, User, Cpu, Mic } from 'lucide-react';
 
-const API_BASE = 'http://localhost:8000';
+import { API_BASE } from '../config';
 
 interface Message {
   id: string;
@@ -45,7 +45,7 @@ export const AgentConsole: React.FC = () => {
       setIsListening(false);
     };
     recognition.onend = () => setIsListening(false);
-    
+
     recognition.start();
   };
 
@@ -81,7 +81,7 @@ export const AgentConsole: React.FC = () => {
         headers['Authorization'] = `Bearer ${token}`;
       }
 
-      const queryPayload = isHindi 
+      const queryPayload = isHindi
         ? `${userMessage.content}\n\nCRITICAL INSTRUCTION: You must reply entirely in Hindi (using the Devanagari script). Do NOT use English.`
         : userMessage.content;
 
@@ -96,14 +96,14 @@ export const AgentConsole: React.FC = () => {
       }
 
       const data = await res.json();
-      
+
       const agentMessage: Message = {
         id: (Date.now() + 1).toString(),
         role: 'agent',
         content: data.answer,
         agentsFired: data.agents_fired || [],
       };
-      
+
       setMessages((prev) => [...prev, agentMessage]);
 
       // TTS
@@ -143,8 +143,8 @@ export const AgentConsole: React.FC = () => {
           <button
             onClick={() => setIsHindi(!isHindi)}
             className={`px-3 py-1.5 rounded-md text-xs font-medium border transition-colors ${
-              isHindi 
-                ? 'bg-blue-500/20 text-blue-400 border-blue-500/50' 
+              isHindi
+                ? 'bg-blue-500/20 text-blue-400 border-blue-500/50'
                 : 'bg-[#111] text-secondaryText border-[#333] hover:text-white'
             }`}
           >
@@ -167,7 +167,7 @@ export const AgentConsole: React.FC = () => {
               className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
             >
               <div className={`max-w-[80%] md:max-w-[70%] flex gap-4 ${msg.role === 'user' ? 'flex-row-reverse' : 'flex-row'}`}>
-                
+
                 <div className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center ${msg.role === 'user' ? 'bg-[#222]' : 'bg-[#111] border border-white/10'}`}>
                   {msg.role === 'user' ? <User className="w-4 h-4 text-white" /> : <Bot className="w-4 h-4 text-white" />}
                 </div>
@@ -182,10 +182,10 @@ export const AgentConsole: React.FC = () => {
                       ))}
                     </div>
                   )}
-                  <div 
+                  <div
                     className={`px-4 py-3 rounded-2xl text-sm leading-relaxed ${
-                      msg.role === 'user' 
-                        ? 'bg-white text-black rounded-tr-sm' 
+                      msg.role === 'user'
+                        ? 'bg-white text-black rounded-tr-sm'
                         : 'bg-[#1a1a1a] border border-[#333] text-white rounded-tl-sm whitespace-pre-wrap'
                     }`}
                   >

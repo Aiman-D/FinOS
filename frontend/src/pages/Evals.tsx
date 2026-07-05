@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { ShieldCheck, AlertOctagon, BrainCircuit, Activity } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
+import { API_BASE } from '../config';
 
 export const Evals: React.FC = () => {
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch('http://localhost:8000/evals/results')
+    fetch(`${API_BASE}/evals/results`)
       .then(res => res.json())
       .then(d => {
         setData(d);
@@ -51,7 +52,7 @@ export const Evals: React.FC = () => {
             <p className="text-3xl font-semibold text-white">{data.current.passRate.toFixed(1)}%</p>
             <p className="text-xs text-[#22c55e] mt-1">↑ 6% from last run</p>
           </div>
-          
+
           <div className="glass-panel p-5">
             <div className="flex items-center gap-2 text-secondaryText mb-2">
               <AlertOctagon size={16} />
@@ -60,7 +61,7 @@ export const Evals: React.FC = () => {
             <p className="text-3xl font-semibold text-white">{data.current.hallucination.toFixed(2)}</p>
             <p className="text-xs text-[#22c55e] mt-1">Target: &lt; 0.05</p>
           </div>
-          
+
           <div className="glass-panel p-5">
             <div className="flex items-center gap-2 text-secondaryText mb-2">
               <BrainCircuit size={16} />
@@ -69,7 +70,7 @@ export const Evals: React.FC = () => {
             <p className="text-3xl font-semibold text-white">{data.current.routingAccuracy.toFixed(1)}%</p>
             <p className="text-xs text-secondaryText mt-1">Supervisor correctly routed</p>
           </div>
-          
+
           <div className="glass-panel p-5">
             <div className="flex items-center gap-2 text-secondaryText mb-2">
               <Activity size={16} />
@@ -95,7 +96,7 @@ export const Evals: React.FC = () => {
                   </defs>
                   <XAxis dataKey="run" stroke="#4a4a4a" fontSize={12} tickLine={false} axisLine={false} />
                   <YAxis stroke="#4a4a4a" fontSize={12} tickLine={false} axisLine={false} domain={[60, 100]} />
-                  <Tooltip 
+                  <Tooltip
                     contentStyle={{ backgroundColor: '#1a1a1a', border: '1px solid #333', borderRadius: '8px' }}
                     itemStyle={{ color: '#fff' }}
                   />
@@ -104,7 +105,7 @@ export const Evals: React.FC = () => {
               </ResponsiveContainer>
             </div>
           </div>
-          
+
           <div className="glass-panel p-6">
             <h3 className="text-sm font-medium text-white mb-6">Hallucination Index (Lower is better)</h3>
             <div className="h-64">
@@ -118,7 +119,7 @@ export const Evals: React.FC = () => {
                   </defs>
                   <XAxis dataKey="run" stroke="#4a4a4a" fontSize={12} tickLine={false} axisLine={false} />
                   <YAxis stroke="#4a4a4a" fontSize={12} tickLine={false} axisLine={false} domain={[0, 0.2]} />
-                  <Tooltip 
+                  <Tooltip
                     contentStyle={{ backgroundColor: '#1a1a1a', border: '1px solid #333', borderRadius: '8px' }}
                     itemStyle={{ color: '#fff' }}
                   />
@@ -128,7 +129,7 @@ export const Evals: React.FC = () => {
             </div>
           </div>
         </div>
-        
+
         {/* Recent Failures Log */}
         <div className="glass-panel p-6">
           <h3 className="text-sm font-medium text-white mb-4">Recent Smoke Suite Failures</h3>

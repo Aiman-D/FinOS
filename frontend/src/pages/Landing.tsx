@@ -1,5 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
+import { API_BASE } from '../config';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, ShieldCheck, Zap, BarChart3 } from 'lucide-react';
 import { ThreeBackground } from '../components/ThreeBackground';
@@ -76,13 +77,13 @@ export const Landing: React.FC = () => {
           transition={{ duration: 0.8, delay: 0.3, ease: "easeOut" }}
           className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto max-w-md mx-auto relative"
         >
-          <form 
+          <form
             onSubmit={async (e) => {
               e.preventDefault();
               const form = e.target as HTMLFormElement;
               const email = (form.elements.namedItem('email') as HTMLInputElement).value;
               try {
-                const res = await fetch('http://localhost:8000/waitlist/join', {
+                const res = await fetch(`${API_BASE}/waitlist/join`, {
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json' },
                   body: JSON.stringify({ email })
@@ -98,10 +99,10 @@ export const Landing: React.FC = () => {
             }}
             className="w-full flex flex-col sm:flex-row gap-2"
           >
-            <input 
-              type="email" 
+            <input
+              type="email"
               name="email"
-              required 
+              required
               placeholder="Enter your email address"
               className="flex-1 px-6 py-4 bg-[#111] border border-white/10 rounded-full text-white placeholder-white/40 focus:outline-none focus:border-white/30 text-sm"
             />

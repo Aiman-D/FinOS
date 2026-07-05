@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-
+import { API_BASE } from '../config';
 import { Bell, Mail, MessageCircle, Moon, ShieldAlert, Sparkles } from 'lucide-react';
 
 export const Preferences: React.FC = () => {
@@ -41,7 +41,7 @@ export const Preferences: React.FC = () => {
   };
 
   const ToggleSwitch = ({ active, onClick }: { active: boolean, onClick: () => void }) => (
-    <div 
+    <div
       onClick={onClick}
       className={`w-11 h-6 flex items-center rounded-full p-1 cursor-pointer transition-colors ${active ? 'bg-white' : 'bg-[#2a2a2a]'}`}
     >
@@ -84,9 +84,9 @@ export const Preferences: React.FC = () => {
             Developer Sandbox
           </h2>
           <div className="flex gap-4">
-            <button 
+            <button
               onClick={async () => {
-                await fetch('http://localhost:8000/push/trigger-anomaly', {
+                await fetch(`${API_BASE}/push/trigger-anomaly`, {
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json' },
                   body: JSON.stringify({ user_id: 'dev_user', anomaly_type: 'spend' })
@@ -97,9 +97,9 @@ export const Preferences: React.FC = () => {
             >
               Simulate Spend Anomaly
             </button>
-            <button 
+            <button
               onClick={async () => {
-                await fetch('http://localhost:8000/push/trigger-anomaly', {
+                await fetch(`${API_BASE}/push/trigger-anomaly`, {
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json' },
                   body: JSON.stringify({ user_id: 'dev_user', anomaly_type: 'portfolio' })
@@ -132,9 +132,9 @@ export const Preferences: React.FC = () => {
                     <p className="text-sm font-medium text-white">{agent.label}</p>
                     <p className="text-xs text-secondaryText mt-0.5">{agent.desc}</p>
                   </div>
-                  <ToggleSwitch 
-                    active={preferences.agents[agent.key as keyof typeof preferences.agents]} 
-                    onClick={() => handleToggle('agents', agent.key)} 
+                  <ToggleSwitch
+                    active={preferences.agents[agent.key as keyof typeof preferences.agents]}
+                    onClick={() => handleToggle('agents', agent.key)}
                   />
                 </div>
               ))}
@@ -181,9 +181,9 @@ export const Preferences: React.FC = () => {
                     <p className="text-sm font-medium text-white">Enable Quiet Hours</p>
                     <p className="text-xs text-secondaryText mt-0.5">Silence all non-critical WhatsApps</p>
                   </div>
-                  <ToggleSwitch 
-                    active={preferences.quietHours.enabled} 
-                    onClick={() => setPreferences(prev => ({ ...prev, quietHours: { ...prev.quietHours, enabled: !prev.quietHours.enabled } }))} 
+                  <ToggleSwitch
+                    active={preferences.quietHours.enabled}
+                    onClick={() => setPreferences(prev => ({ ...prev, quietHours: { ...prev.quietHours, enabled: !prev.quietHours.enabled } }))}
                   />
                 </div>
                 {preferences.quietHours.enabled && (
