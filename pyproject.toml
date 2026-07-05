@@ -20,7 +20,10 @@ dependencies = [
   "twilio>=9.3.0",
   "web3>=7.0.0",
   "webauthn>=2.3.0",
-  "langchain-experimental>=0.0.60"
+  "langchain-experimental>=0.0.60",
+  "sqlmodel>=0.0.22",
+  "alembic>=1.13.2",
+  "stripe>=10.8.0"
 ]
 
 [project.optional-dependencies]

@@ -8,6 +8,7 @@ src/finos.egg-info/requires.txt
 src/finos.egg-info/top_level.txt
 src/finos/agents/__init__.py
 src/finos/agents/base.py
+src/finos/agents/data_scientist.py
 src/finos/agents/debt_agent.py
 src/finos/agents/goal_agent.py
 src/finos/agents/graph.py

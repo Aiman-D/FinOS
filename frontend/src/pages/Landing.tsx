@@ -74,18 +74,44 @@ export const Landing: React.FC = () => {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, delay: 0.3, ease: "easeOut" }}
-          className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto"
+          className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto max-w-md mx-auto relative"
         >
-          <button
-            onClick={() => navigate('/login')}
-            className="group px-8 py-4 bg-white text-black font-semibold rounded-full hover:bg-neutral-200 transition-all flex items-center justify-center gap-2 text-sm"
+          <form 
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const form = e.target as HTMLFormElement;
+              const email = (form.elements.namedItem('email') as HTMLInputElement).value;
+              try {
+                const res = await fetch('http://localhost:8000/waitlist/join', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ email })
+                });
+                if (res.ok) {
+                  alert("You're on the list! We'll be in touch.");
+                  form.reset();
+                }
+              } catch (err) {
+                alert("Failed to join waitlist.");
+              }
+            }}
+            className="w-full flex flex-col sm:flex-row gap-2"
           >
-            Enter the War Room
-            <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-          </button>
-          <button className="px-8 py-4 bg-[#111] hover:bg-[#1a1a1a] border border-white/10 font-semibold rounded-full transition-all text-sm">
-            Read the Manifesto
-          </button>
+            <input 
+              type="email" 
+              name="email"
+              required 
+              placeholder="Enter your email address"
+              className="flex-1 px-6 py-4 bg-[#111] border border-white/10 rounded-full text-white placeholder-white/40 focus:outline-none focus:border-white/30 text-sm"
+            />
+            <button
+              type="submit"
+              className="px-8 py-4 bg-white text-black font-semibold rounded-full hover:bg-neutral-200 transition-all flex items-center justify-center gap-2 text-sm whitespace-nowrap"
+            >
+              Join Waitlist
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </form>
         </motion.div>
       </main>
 

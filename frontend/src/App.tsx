@@ -47,6 +47,10 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => {
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 002-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" /></svg>
             <span className="hidden md:block">Wealth City</span>
           </a>
+          <a href="/pricing" className="p-3 text-sm font-medium text-secondaryText hover:text-white hover:bg-[#1a1a1a] rounded-lg transition-colors flex items-center gap-3">
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" /></svg>
+            <span className="hidden md:block">Billing</span>
+          </a>
         </div>
       </nav>
       <main className="flex-1 overflow-hidden relative">
@@ -59,6 +63,7 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => {
 import { Landing } from './pages/Landing';
 import { AgentConsole } from './pages/AgentConsole';
 import { WealthCity } from './pages/WealthCity';
+import { Pricing } from './pages/Pricing';
 
 export default function App() {
   return (
@@ -71,6 +76,7 @@ export default function App() {
         <Route path="/preferences" element={<AppLayout><Preferences /></AppLayout>} />
         <Route path="/evals" element={<AppLayout><Evals /></AppLayout>} />
         <Route path="/wealth" element={<AppLayout><WealthCity /></AppLayout>} />
+        <Route path="/pricing" element={<AppLayout><Pricing /></AppLayout>} />
         <Route path="/" element={<Landing />} />
       </Routes>
     </Router>

@@ -6,10 +6,19 @@ from pydantic import BaseModel
 
 from finos.api import agent, auth
 
+from contextlib import asynccontextmanager
+from finos.db.engine import create_db_and_tables
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    create_db_and_tables()
+    yield
+
 app = FastAPI(
     title="FinOS API",
     description="Autonomous multi-agent financial operating system for Indian retail investors.",
-    version="0.1.0"
+    version="0.1.0",
+    lifespan=lifespan
 )
 
 # Configure CORS for frontend access
@@ -23,6 +32,12 @@ app.add_middleware(
 
 app.include_router(auth.router)
 app.include_router(agent.router)
+
+from finos.api import billing
+app.include_router(billing.router)
+
+from finos.api import waitlist
+app.include_router(waitlist.router)
 
 class HealthResponse(BaseModel):
     status: str
