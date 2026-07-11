@@ -3,9 +3,8 @@
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel
-
 from finos.tools.db import execute_sql
+from pydantic import BaseModel
 
 
 class CapitalGains(BaseModel):
@@ -36,9 +35,7 @@ def compute_ltcg(user_id: str, financial_year: str) -> CapitalGains:
     # 12.5% tax rate
     tax_liability = taxable_gain * Decimal("0.125")
 
-    return CapitalGains(
-        total_gain=round(total_gain, 2), taxable_gain=round(taxable_gain, 2), tax_liability=round(tax_liability, 2)
-    )
+    return CapitalGains(total_gain=round(total_gain, 2), taxable_gain=round(taxable_gain, 2), tax_liability=round(tax_liability, 2))
 
 
 def compute_stcg(user_id: str, financial_year: str) -> CapitalGains:
@@ -61,9 +58,7 @@ def compute_stcg(user_id: str, financial_year: str) -> CapitalGains:
     # 20% tax rate
     tax_liability = taxable_gain * Decimal("0.20")
 
-    return CapitalGains(
-        total_gain=round(total_gain, 2), taxable_gain=round(taxable_gain, 2), tax_liability=round(tax_liability, 2)
-    )
+    return CapitalGains(total_gain=round(total_gain, 2), taxable_gain=round(taxable_gain, 2), tax_liability=round(tax_liability, 2))
 
 
 class Section80C(BaseModel):
@@ -101,23 +96,21 @@ class AdvanceTax(BaseModel):
     amount_due: Decimal
 
 
-def advance_tax_due(user_id: str) -> AdvanceTax:
-    """Calculate advance tax due."""
-    # This is a simplification. We need estimated total income.
-    # We will mock the estimated liability for the skeleton.
-    total_estimated_liability = Decimal("184000")
-    paid_so_far = Decimal("45000")
+def advance_tax_due(user_id: str, total_estimated_liability: float = 0.0, paid_so_far: float = 0.0) -> AdvanceTax:
+    """Calculate advance tax due. Total estimated liability and paid so far should be provided if known."""
+    total_estimated_liability_dec = Decimal(str(total_estimated_liability))
+    paid_so_far_dec = Decimal(str(paid_so_far))
 
     # Find next deadline based on current date (mocked to March 15 for this demo)
     next_deadline = "March 15"
     required_pct = Decimal("1.00")  # 100% by March 15
 
-    target_paid = total_estimated_liability * required_pct
-    amount_due = max(Decimal("0"), target_paid - paid_so_far)
+    target_paid = total_estimated_liability_dec * required_pct
+    amount_due = max(Decimal("0"), target_paid - paid_so_far_dec)
 
     return AdvanceTax(
-        total_estimated_liability=total_estimated_liability,
-        paid_so_far=paid_so_far,
+        total_estimated_liability=total_estimated_liability_dec,
+        paid_so_far=paid_so_far_dec,
         next_deadline=next_deadline,
         amount_due=round(amount_due, 2),
     )
@@ -213,7 +206,5 @@ def harvest_scan(user_id: str) -> list[HarvestOpportunity]:
         # Assuming loss offsets STCG at 20%
         tax_saved = loss * Decimal("0.20")
 
-        opportunities.append(
-            HarvestOpportunity(ticker=row["ticker"], unrealised_loss=loss, potential_tax_saved=round(tax_saved, 2))
-        )
+        opportunities.append(HarvestOpportunity(ticker=row["ticker"], unrealised_loss=loss, potential_tax_saved=round(tax_saved, 2)))
     return sorted(opportunities, key=lambda x: x.potential_tax_saved, reverse=True)

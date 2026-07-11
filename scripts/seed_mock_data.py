@@ -176,9 +176,7 @@ def build_accounts() -> list[Account]:
 
 def build_transactions(accounts: list[Account]) -> list[Transaction]:
     random = Random(20260626)
-    bank_account_id = next(
-        account.id for account in accounts if account.institution == "HDFC Bank Savings"
-    )
+    bank_account_id = next(account.id for account in accounts if account.institution == "HDFC Bank Savings")
     credit_card_id = next(account.id for account in accounts if account.type == "credit_card")
     transactions: list[Transaction] = []
     merchants = [
@@ -262,11 +260,7 @@ def build_transactions(accounts: list[Account]) -> list[Transaction]:
             merchant, category, base_amount, hour = random.choice(merchants)
             jitter = Decimal(str(random.uniform(0.65, 1.55)))
             amount = money(base_amount * jitter)
-            account_id = (
-                credit_card_id
-                if category in {"food", "shopping", "entertainment"}
-                else bank_account_id
-            )
+            account_id = credit_card_id if category in {"food", "shopping", "entertainment"} else bank_account_id
             transactions.append(
                 Transaction(
                     stable_id("txn", merchant, day, len(transactions)),
@@ -356,15 +350,11 @@ def build_holdings() -> list[Holding]:
         ("NIFTYBEES", "NSE", "900", "218.00", "256.80"),
         ("JUNIORBEES", "NSE", "420", "515.00", "624.25"),
     ]
-    market_values = [
-        quantity(qty) * price(current_price) for _, _, qty, _, current_price in raw_holdings
-    ]
+    market_values = [quantity(qty) * price(current_price) for _, _, qty, _, current_price in raw_holdings]
     total_value = sum(market_values, Decimal("0"))
     holdings: list[Holding] = []
 
-    for (ticker, exchange, raw_qty, raw_avg_cost, raw_current_price), market_value in zip(
-        raw_holdings, market_values, strict=True
-    ):
+    for (ticker, exchange, raw_qty, raw_avg_cost, raw_current_price), market_value in zip(raw_holdings, market_values, strict=True):
         qty = quantity(raw_qty)
         avg_cost = price(raw_avg_cost)
         current_price = price(raw_current_price)

@@ -23,10 +23,7 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
         "body": json.dumps(
             {
                 "accepted": True,
-                "message": (
-                    "FinOS agent runner foundation is deployed; "
-                    "agent execution is implemented in Phase 2."
-                ),
+                "message": ("FinOS agent runner foundation is deployed; agent execution is implemented in Phase 2."),
             }
         ),
     }

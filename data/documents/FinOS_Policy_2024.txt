@@ -1,0 +1,23 @@
+FINOS INTERNAL POLICY DOCUMENT - 2024
+
+1. Introduction
+Welcome to FinOS. This document outlines internal policies for usage, limits, and security protocols.
+
+2. API Limits
+- Standard Tier users are limited to 1,000 API calls per day.
+- Premium Tier users have unlimited API calls.
+- High-frequency trading execution is limited to 50 orders per minute for safety.
+
+3. Tax Treatment Guidelines
+- Short-term capital gains (STCG) on equity are taxed at 15% (assuming no surcharges).
+- Long-term capital gains (LTCG) on equity above ₹1 Lakh are taxed at 10%.
+- For debt mutual funds, all gains are treated as short-term capital gains according to the 2023 amendment and taxed at the applicable slab rate.
+
+4. Account Security
+- All user sessions expire after 15 minutes of inactivity.
+- Two-factor authentication (WebAuthn/Passkeys) is mandatory for executing transactions > ₹50,000.
+- Unusual login locations will automatically trigger a 24-hour account freeze.
+
+5. Emergency Contacts
+- Security Operations Center (SOC): soc@finos.app
+- Helpdesk: support@finos.app

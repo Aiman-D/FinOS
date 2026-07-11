@@ -1,45 +1,42 @@
 """Common database infrastructure for FinOS tools."""
 
-import os
+import logging
 from typing import Any
 
-import psycopg2
-from psycopg2.extras import RealDictCursor
+from finos.db.engine import engine
+from sqlmodel import Session, text
+
+logger = logging.getLogger(__name__)
 
 
-class DbConfig:
-    def __init__(self):
-        self.host = os.getenv("RDS_HOST", "localhost")
-        self.database = os.getenv("RDS_DB", "finos")
-        self.user = os.getenv("RDS_USER", "postgres")
-        self.password = os.getenv("RDS_PASSWORD", "postgres")
-        self.port = os.getenv("RDS_PORT", "5432")
+def execute_sql(sql: str, parameters: Any = None) -> list[dict[str, Any]]:
+    """Execute a SQL query using SQLModel engine and return the results."""
+    # Strip the finos. schema prefix for SQLite compatibility
+    sql = sql.replace("finos.", "")
 
-    def get_connection(self):
-        return psycopg2.connect(
-            host=self.host, database=self.database, user=self.user, password=self.password, port=self.port
-        )
+    # Parse AWS RDS Data API param format if used
+    flat_params = {}
+    if isinstance(parameters, list):
+        for p in parameters:
+            if "name" in p and "value" in p:
+                val = list(p["value"].values())[0]
+                flat_params[p["name"]] = val
+    elif isinstance(parameters, dict):
+        flat_params = parameters
 
-
-db_config = DbConfig()
-
-
-def execute_sql(sql: str, parameters: tuple | dict[str, Any] | None = None) -> list[dict[str, Any]]:
-    """Execute a SQL query against Postgres and return the results."""
     try:
-        with db_config.get_connection() as conn:
-            # Use RealDictCursor to return rows as dictionaries automatically
-            with conn.cursor(cursor_factory=RealDictCursor) as cur:
-                cur.execute(sql, parameters)
+        with Session(engine) as session:
+            result = session.exec(text(sql), params=flat_params)
 
-                # If the query does not return a result set (e.g. INSERT/UPDATE)
-                if cur.description is None:
-                    conn.commit()
-                    return []
+            # If the query does not return a result set (e.g. INSERT/UPDATE)
+            if not result.returns_rows:
+                session.commit()
+                return []
 
-                records = cur.fetchall()
-                # Convert RealDictRow objects to standard python dictionaries
-                return [dict(row) for row in records]
-
+            records = result.mappings().all()
+            return [dict(row) for row in records]
     except Exception as exc:
-        raise RuntimeError(f"Database query failed: {exc}") from exc
+        # If the database goes to sleep (e.g. Neon free tier) or table doesn't exist,
+        # gracefully return empty so the AI agents report no data instead of throwing 500.
+        logger.warning(f"Database query failed, returning empty list. Error: {exc} | Query: {sql}")
+        return []

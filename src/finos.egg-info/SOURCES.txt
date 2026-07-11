@@ -12,6 +12,7 @@ src/finos/agents/data_scientist.py
 src/finos/agents/debt_agent.py
 src/finos/agents/goal_agent.py
 src/finos/agents/graph.py
+src/finos/agents/knowledge_agent.py
 src/finos/agents/memory.py
 src/finos/agents/portfolio_agent.py
 src/finos/agents/retirement_agent.py
@@ -22,9 +23,8 @@ src/finos/agents/v2_extensions.py
 src/finos/api/__init__.py
 src/finos/api/agent.py
 src/finos/api/auth.py
-src/finos/api/billing.py
+src/finos/api/data.py
 src/finos/api/main.py
-src/finos/api/waitlist.py
 src/finos/data/__init__.py
 src/finos/data/nse_client.py
 src/finos/db/engine.py
@@ -38,6 +38,7 @@ src/finos/tools/db.py
 src/finos/tools/debt.py
 src/finos/tools/goals.py
 src/finos/tools/portfolio.py
+src/finos/tools/rag.py
 src/finos/tools/retirement.py
 src/finos/tools/spend.py
 src/finos/tools/tax.py

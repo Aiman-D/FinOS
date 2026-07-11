@@ -24,6 +24,8 @@ export const AgentConsole: React.FC = () => {
   const [isTyping, setIsTyping] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [isHindi, setIsHindi] = useState(false);
+  const [isAutopilot, setIsAutopilot] = useState(false);
+  const [isTTS, setIsTTS] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const startListening = () => {
@@ -72,7 +74,7 @@ export const AgentConsole: React.FC = () => {
     setIsTyping(true);
 
     try {
-      const token = localStorage.getItem('finos_token');
+      const token = localStorage.getItem('token');
       // If no token, maybe we just pass without it or mock it. The backend currently expects a valid token.
       const headers: Record<string, string> = {
         'Content-Type': 'application/json'
@@ -88,28 +90,70 @@ export const AgentConsole: React.FC = () => {
       const res = await fetch(`${API_BASE}/agent/run`, {
         method: 'POST',
         headers,
-        body: JSON.stringify({ query: queryPayload }),
+        body: JSON.stringify({ query: queryPayload, autopilot_enabled: isAutopilot }),
       });
+
+      if (res.status === 401) {
+        localStorage.removeItem('token');
+        window.location.href = '/login';
+        return;
+      }
 
       if (!res.ok) {
         throw new Error('Failed to reach agents');
       }
 
-      const data = await res.json();
+      const reader = res.body?.getReader();
+      const decoder = new TextDecoder();
+
+      let fullAnswer = "";
+      let agentsFired: string[] = [];
 
       const agentMessage: Message = {
         id: (Date.now() + 1).toString(),
         role: 'agent',
-        content: data.answer,
-        agentsFired: data.agents_fired || [],
+        content: '',
+        agentsFired: [],
       };
 
       setMessages((prev) => [...prev, agentMessage]);
 
+      if (reader) {
+        let buffer = '';
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split('\n');
+          buffer = lines.pop() || ''; // Keep the last incomplete line in the buffer
+
+          for (const line of lines) {
+            if (line.startsWith('data: ')) {
+              try {
+                const data = JSON.parse(line.slice(6));
+                if (data.type === 'token') {
+                  fullAnswer += data.content;
+                  setMessages(prev => prev.map(m => m.id === agentMessage.id ? { ...m, content: fullAnswer } : m));
+                } else if (data.type === 'done') {
+                  agentsFired = data.agents_fired || [];
+                  setMessages(prev => prev.map(m => m.id === agentMessage.id ? { ...m, agentsFired } : m));
+                } else if (data.type === 'error') {
+                  fullAnswer += "\n[Error: " + data.content + "]";
+                  setMessages(prev => prev.map(m => m.id === agentMessage.id ? { ...m, content: fullAnswer } : m));
+                }
+              } catch (e) {
+                // Ignore incomplete JSON if it somehow still happens, but buffer should prevent it
+              }
+            }
+          }
+        }
+      }
+
       // TTS
-      if ('speechSynthesis' in window) {
+      if (isTTS && 'speechSynthesis' in window) {
         window.speechSynthesis.cancel(); // clear queue
-        const utterance = new SpeechSynthesisUtterance(data.answer);
+        const utterance = new SpeechSynthesisUtterance(fullAnswer);
         utterance.rate = 1.05;
         window.speechSynthesis.speak(utterance);
       }
@@ -135,8 +179,8 @@ export const AgentConsole: React.FC = () => {
             <Cpu className="w-4 h-4 text-white" />
           </div>
           <div>
-            <h1 className="text-sm font-semibold text-white">Agent Console</h1>
-            <p className="text-xs text-secondaryText">Multi-agent LangGraph network active</p>
+            <h1 className="text-sm font-semibold text-white">Financial Agent Swarm</h1>
+            <p className="text-xs text-secondaryText">Multi-agent LangGraph network active. Supervisor routes tasks automatically.</p>
           </div>
         </div>
         <div className="flex items-center gap-4">
@@ -149,6 +193,26 @@ export const AgentConsole: React.FC = () => {
             }`}
           >
             {isHindi ? '🇮🇳 Hindi' : '🇬🇧 English'}
+          </button>
+          <button
+            onClick={() => setIsAutopilot(!isAutopilot)}
+            className={`px-3 py-1 text-xs font-medium rounded-full transition-colors ${
+              isAutopilot
+                ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
+                : 'bg-[#111] text-secondaryText border-[#333] hover:text-white'
+            }`}
+          >
+            {isAutopilot ? '🤖 Autopilot ON' : '🤖 Autopilot OFF'}
+          </button>
+          <button
+            onClick={() => setIsTTS(!isTTS)}
+            className={`px-3 py-1 text-xs font-medium rounded-full transition-colors ${
+              isTTS
+                ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
+                : 'bg-[#111] text-secondaryText border-[#333] hover:text-white'
+            }`}
+          >
+            {isTTS ? '🔊 Voice ON' : '🔇 Voice OFF'}
           </button>
           <div className="flex items-center gap-2 hidden md:flex">
             <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div>
@@ -218,6 +282,12 @@ export const AgentConsole: React.FC = () => {
       </div>
 
       <div className="p-4 bg-[#0a0a0a] border-t border-border">
+        <div className="max-w-4xl mx-auto mb-3 px-3 py-2 bg-blue-500/10 border border-blue-500/20 rounded-lg flex items-center gap-2">
+          <Cpu className="w-4 h-4 text-blue-400 shrink-0" />
+          <p className="text-xs text-blue-300">
+            <strong>Agent Swarm Active:</strong> Ask complex financial questions. The Supervisor will automatically route your request to the Portfolio, Tax, or Debt agents.
+          </p>
+        </div>
         <form onSubmit={handleSubmit} className="max-w-4xl mx-auto relative flex items-center gap-2">
           <div className="relative flex-1">
             <input

@@ -1,7 +1,7 @@
 """The Judge Model that evaluates the FinOS agent outputs."""
 
-from langchain_groq import ChatGroq
 from langchain_core.prompts import ChatPromptTemplate
+from langchain_groq import ChatGroq
 from pydantic import BaseModel, Field
 
 from evals.test_suite import TestCase
@@ -9,26 +9,15 @@ from evals.test_suite import TestCase
 
 class EvalResult(BaseModel):
     factual_accuracy: float = Field(description="Score between 0.0 and 1.0 for factual correctness")
-    hallucination_score: float = Field(
-        description="Score between 0.0 and 1.0 (1.0 means highly hallucinated, 0.0 means no hallucinations)"
-    )
-    agent_routing_accuracy: float = Field(
-        description="Score between 0.0 and 1.0 based on whether the expected agents were used"
-    )
-    groundedness: float = Field(
-        description="Score between 0.0 and 1.0 based on how well the answer is grounded in facts"
-    )
+    hallucination_score: float = Field(description="Score between 0.0 and 1.0 (1.0 means highly hallucinated, 0.0 means no hallucinations)")
+    agent_routing_accuracy: float = Field(description="Score between 0.0 and 1.0 based on whether the expected agents were used")
+    groundedness: float = Field(description="Score between 0.0 and 1.0 based on how well the answer is grounded in facts")
     reasoning: str = Field(description="Explanation for the scores")
 
     @property
     def overall_score(self) -> float:
         # Weighted average, heavily penalising hallucinations
-        return (
-            (self.factual_accuracy * 0.3)
-            + ((1.0 - self.hallucination_score) * 0.4)
-            + (self.agent_routing_accuracy * 0.15)
-            + (self.groundedness * 0.15)
-        )
+        return (self.factual_accuracy * 0.3) + ((1.0 - self.hallucination_score) * 0.4) + (self.agent_routing_accuracy * 0.15) + (self.groundedness * 0.15)
 
 
 def evaluate_run(test_case: TestCase, actual_answer: str, actual_agents_fired: list[str]) -> EvalResult:
@@ -39,17 +28,11 @@ def evaluate_run(test_case: TestCase, actual_answer: str, actual_agents_fired: l
     For this demo, we use Claude 3 Opus.
     """
     import os
-    if os.getenv("GROQ_API_KEY") == "mock" or not os.getenv("GROQ_API_KEY"):
-        print("Using MOCK judge because no API key is set.")
-        return EvalResult(
-            factual_accuracy=0.9,
-            hallucination_score=0.0,
-            agent_routing_accuracy=1.0,
-            groundedness=0.9,
-            reasoning="MOCK: Output is factually correct and hallucination-free."
-        )
 
-    llm = ChatGroq(model="llama3-70b-8192", temperature=0)
+    if not os.getenv("GROQ_API_KEY") or os.getenv("GROQ_API_KEY") == "mock":
+        raise ValueError("GROQ_API_KEY must be set for evaluation to run accurately. Mock scores are disabled in CI for security.")
+
+    llm = ChatGroq(model="llama-3.1-8b-instant", temperature=0)
     judge_llm = llm.with_structured_output(EvalResult)
 
     prompt = ChatPromptTemplate.from_messages(

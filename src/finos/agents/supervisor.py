@@ -12,7 +12,7 @@ class RoutingDecision(BaseModel):
     """The intent classification and routing decision from the Supervisor."""
 
     agents: list[str] = Field(
-        description="List of sub-agents to route to. Valid options: ['portfolio', 'debt', 'tax', 'goal', 'spend', 'retirement', 'data_scientist']. "
+        description="List of sub-agents to route to. Valid options: ['portfolio', 'debt', 'tax', 'goal', 'spend', 'retirement', 'data_scientist', 'knowledge', 'insurance', 'robo_advisor']. "
         "If no sub-agent is needed, return empty list."
     )
     direct_answer: str | None = Field(description="If no sub-agents are needed, provide the direct answer to the user.")
@@ -27,8 +27,9 @@ def supervisor_node(state: AgentState) -> dict:
         content=(
             "You are the FinOS Supervisor Agent. Your job is to classify the user's intent "
             "and route their query to one or more of the specialized sub-agents: "
-            "[portfolio, debt, tax, goal, spend, retirement, data_scientist].\n\n"
-            "If the user needs raw mathematical calculations, CSV analysis, or complex Python execution, route to data_scientist.\n"
+            "[portfolio, debt, tax, goal, spend, retirement, data_scientist, knowledge, insurance, robo_advisor].\n\n"
+            "If the user asks about internal policies, uploaded documents, limits, security, or general financial rules, route to 'knowledge'.\n"
+            "If the user needs raw mathematical calculations, CSV analysis, or complex Python execution, route to 'data_scientist'.\n"
             "If the user asks a general question not requiring sub-agents, provide a direct_answer. "
             "Otherwise, return the list of agents to fire in parallel."
         )
@@ -42,9 +43,7 @@ def supervisor_node(state: AgentState) -> dict:
 
     if not decision.agents:
         # Provide direct answer
-        return {
-            "messages": [AIMessage(content=decision.direct_answer or "I couldn't determine how to help with that.")]
-        }
+        return {"messages": [AIMessage(content=decision.direct_answer or "I couldn't determine how to help with that.")]}
 
     # We store the routing decision as an AIMessage so the router function can read it
     # We use a special prefix or just JSON dump it

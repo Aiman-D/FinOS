@@ -13,6 +13,7 @@ export const Preferences: React.FC = () => {
     },
     channels: {
       whatsapp: true,
+      telegram: true,
       email: true,
       web_push: true,
     },
@@ -157,6 +158,16 @@ export const Preferences: React.FC = () => {
                     </div>
                   </div>
                   <ToggleSwitch active={preferences.channels.whatsapp} onClick={() => handleToggle('channels', 'whatsapp')} />
+                </div>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <MessageCircle size={18} className="text-[#0088cc]" />
+                    <div>
+                      <p className="text-sm font-medium text-white">Telegram Bot</p>
+                      <p className="text-xs text-secondaryText mt-0.5">Instant alerts via Telegram</p>
+                    </div>
+                  </div>
+                  <ToggleSwitch active={preferences.channels.telegram} onClick={() => handleToggle('channels', 'telegram')} />
                 </div>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">

@@ -1,11 +1,9 @@
 """Portfolio agent tools."""
 
 from decimal import Decimal
-from typing import Any
-
-from pydantic import BaseModel, Field
 
 from finos.tools.db import execute_sql
+from pydantic import BaseModel, Field
 
 
 class Holding(BaseModel):
@@ -120,12 +118,11 @@ def rebalance_calc(user_id: str, target_allocations: dict[str, float]) -> list[R
 
 
 def get_xirr(user_id: str) -> float:
-    """Calculate the Extended Internal Rate of Return (XIRR) for the portfolio.
+    """Calculate the Extended Internal Rate of Return (XIRR) for the portfolio. # DEMO MODE
 
-    Note: For this skeleton, we use a simplified approximation or dummy return.
-    In production, this would fetch all tax_events and compute the exact roots.
+    Since we don't have full transaction history in this demo, we simulate a 1-year
+    cashflow and use scipy's newton method to find the root of the NPV equation.
     """
-    # Fetch unrealized PNL over total cost as a naive return
     sql = """
         SELECT SUM(unrealised_pnl) as total_pnl, SUM(quantity * avg_cost) as total_cost
         FROM finos.holdings
@@ -141,7 +138,22 @@ def get_xirr(user_id: str) -> float:
 
     if cost == 0:
         return 0.0
-    return (pnl / cost) * 100.0
+
+    total_value = cost + pnl
+
+    try:
+        from scipy.optimize import newton
+
+        # NPV = -CF0 + CF1 / (1 + r)^t
+        # Here we assume a single investment 1 year ago (t=1)
+        def npv(r):
+            return -cost + (total_value / (1.0 + r))
+
+        rate = newton(npv, 0.1)
+        return float(rate * 100.0)
+    except Exception as e:
+        print(f"XIRR calculation failed: {e}")
+        return 0.0
 
 
 class BenchmarkComparison(BaseModel):
@@ -150,21 +162,12 @@ class BenchmarkComparison(BaseModel):
     outperformance_pct: float
 
 
-def compare_benchmark(user_id: str) -> BenchmarkComparison:
-    """Compare portfolio return against a fixed benchmark (Nifty 50)."""
+def compare_benchmark(user_id: str, benchmark_return_pct: float = 12.5) -> BenchmarkComparison:
+    """Compare portfolio return against a benchmark."""
     portfolio_return = get_xirr(user_id)
-    # Dummy Nifty 50 trailing return
-    benchmark_return = 12.5
 
     return BenchmarkComparison(
         portfolio_return_pct=portfolio_return,
-        benchmark_return_pct=benchmark_return,
-        outperformance_pct=portfolio_return - benchmark_return,
+        benchmark_return_pct=benchmark_return_pct,
+        outperformance_pct=portfolio_return - benchmark_return_pct,
     )
-
-
-def sql_query(sql: str) -> list[dict[str, Any]]:
-    """Execute a raw SQL query. Restricted to read-only statements."""
-    if not sql.strip().upper().startswith("SELECT"):
-        raise ValueError("Only SELECT queries are allowed for security.")
-    return execute_sql(sql)

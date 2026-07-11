@@ -23,24 +23,41 @@ class MemoryRecord(BaseModel):
 
 def get_pg_connection():
     """Get a connection to the RDS Postgres database."""
-    conn = psycopg2.connect(
-        host=os.getenv("RDS_HOST", "localhost"),
-        database=os.getenv("RDS_DB", "finos"),
-        user=os.getenv("RDS_USER", "postgres"),
-        password=os.getenv("RDS_PASSWORD", "postgres"),
-        port=os.getenv("RDS_PORT", "5432"),
-    )
+    database_url = os.getenv("DATABASE_URL")
+    if database_url:
+        conn = psycopg2.connect(database_url)
+    else:
+        conn = psycopg2.connect(
+            host=os.getenv("RDS_HOST", "localhost"),
+            database=os.getenv("RDS_DB", "finos"),
+            user=os.getenv("RDS_USER", "postgres"),
+            password=os.getenv("RDS_PASSWORD", "postgres"),
+            port=os.getenv("RDS_PORT", "5432"),
+        )
     register_vector(conn)
     return conn
+
+
+_embedding_model = None
+
+
+def _get_embedding_model():
+    global _embedding_model
+    if _embedding_model is None:
+        from sentence_transformers import SentenceTransformer
+
+        # all-MiniLM-L6-v2 outputs 384 dimensions
+        _embedding_model = SentenceTransformer("all-MiniLM-L6-v2")
+    return _embedding_model
 
 
 def _generate_embedding(text: str) -> list[float]:
     """Generate a vector embedding for the text.
 
-    This is a mocked function. In production, this calls a bedrock/openai embedding model.
+    Uses sentence-transformers locally instead of a mocked vector.
     """
-    # Mocking a 1536-dimensional vector for pgvector
-    return [0.0] * 1536
+    model = _get_embedding_model()
+    return model.encode(text).tolist()
 
 
 def store_memory(user_id: str, content: str, memory_type: str) -> bool:

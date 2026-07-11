@@ -93,11 +93,7 @@ class NseClient:
                 "accept": "application/json,text/plain,*/*",
                 "accept-language": "en-IN,en;q=0.9",
                 "referer": f"{self.BASE_URL}/get-quotes/equity",
-                "user-agent": (
-                    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
-                    "AppleWebKit/537.36 (KHTML, like Gecko) "
-                    "Chrome/126.0 Safari/537.36"
-                ),
+                "user-agent": ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) " "AppleWebKit/537.36 (KHTML, like Gecko) " "Chrome/126.0 Safari/537.36"),
             },
             follow_redirects=True,
         )
@@ -184,9 +180,7 @@ def parse_nse_quote(symbol: str, payload: dict[str, Any]) -> NseQuote:
     change_pct = _optional_decimal_from(price_info.get("pChange"))
     day_high = _optional_decimal_from(price_info.get("intraDayHighLow", {}).get("max"))
     day_low = _optional_decimal_from(price_info.get("intraDayHighLow", {}).get("min"))
-    traded_volume = _optional_int_from(
-        security_info.get("tradedVolume") or metadata.get("totalTradedVolume")
-    )
+    traded_volume = _optional_int_from(security_info.get("tradedVolume") or metadata.get("totalTradedVolume"))
 
     return NseQuote(
         symbol=symbol,

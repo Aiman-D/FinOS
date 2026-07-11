@@ -24,10 +24,30 @@ export const useAuth = () => {
   const login = async (id: string, pass: string) => {
     try {
       // Stub for actual API call to /auth/login
-      const res = await fetch(`${API_BASE}/auth/login`, {
+      const res = await fetch(`${API_BASE}/auth/token`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({ username: id, password: pass }),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_id: id, password: pass }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setToken(data.access_token);
+        setUserId(id);
+        return true;
+      }
+      return false;
+    } catch (e) {
+      console.error(e);
+      return false;
+    }
+  };
+
+  const register = async (id: string, pass: string) => {
+    try {
+      const res = await fetch(`${API_BASE}/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_id: id, password: pass }),
       });
       if (res.ok) {
         const data = await res.json();
@@ -47,5 +67,5 @@ export const useAuth = () => {
     setUserId(null);
   };
 
-  return { token, userId, login, logout, isAuthenticated: !!token };
+  return { token, userId, setToken, setUserId, login, register, logout, isAuthenticated: !!token };
 };

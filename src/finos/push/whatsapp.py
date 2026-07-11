@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 
 from twilio.rest import Client
 
-from finos.tools.db import get_pg_connection
+from finos.tools.db import execute_sql
 
 # In a production environment, we'd pull these from Secrets Manager
 TWILIO_ACCOUNT_SID = os.getenv("TWILIO_ACCOUNT_SID", "mock_sid")
@@ -16,17 +16,9 @@ TWILIO_FROM_NUMBER = os.getenv("TWILIO_FROM_NUMBER", "whatsapp:+14155238886")
 def log_push(user_id: str, channel: str, agent: str, message: str):
     """Log the push notification to the database (push_log table)."""
     try:
-        with get_pg_connection() as conn:
-            with conn.cursor() as cur:
-                # We assume a push_log table exists in our DB schema
-                cur.execute(
-                    """
-                    INSERT INTO push_log (user_id, channel, agent, message, sent_at)
-                    VALUES (%s, %s, %s, %s, %s)
-                    """,
-                    (user_id, channel, agent, message, datetime.now(UTC)),
-                )
-            conn.commit()
+        sql = "INSERT INTO push_log (user_id, channel, agent, message, sent_at) VALUES (:user_id, :channel, :agent, :message, :sent_at)"
+        params = {"user_id": user_id, "channel": channel, "agent": agent, "message": message, "sent_at": datetime.now(UTC)}
+        execute_sql(sql, params)
     except Exception as exc:
         print(f"Failed to log push notification: {exc}")
 

@@ -4,9 +4,8 @@ import math
 from datetime import date
 from decimal import Decimal
 
-from pydantic import BaseModel
-
 from finos.tools.db import execute_sql
+from pydantic import BaseModel
 
 
 class Goal(BaseModel):
@@ -24,9 +23,9 @@ class Goal(BaseModel):
 def get_goals(user_id: str) -> list[Goal]:
     """List all goals for a user."""
     sql = """
-        SELECT id, user_id, name, target_amount, target_date, current_saved,
-        monthly_contribution, priority, status
-        FROM finos.goals
+        SELECT id, user_id, name, target_amount, target_date, current_amount as current_saved,
+        0 as monthly_contribution, 1 as priority, 'active' as status
+        FROM goals
         WHERE user_id = :user_id
     """
     params = [{"name": "user_id", "value": {"stringValue": user_id}}]
@@ -129,9 +128,7 @@ def monthly_required(goal_id: str, user_id: str, assumed_return_pct: Decimal = D
     today = date.today()
     months_remaining = 0
     if target_goal.target_date:
-        months_remaining = (
-            (target_goal.target_date.year - today.year) * 12 + target_goal.target_date.month - today.month
-        )
+        months_remaining = (target_goal.target_date.year - today.year) * 12 + target_goal.target_date.month - today.month
 
     if months_remaining <= 0:
         req = max(Decimal("0"), target_goal.target_amount - target_goal.current_saved)
@@ -200,3 +197,28 @@ def goal_impact(goal_id: str, user_id: str, expense_amount: Decimal) -> GoalImpa
         new_months_remaining=new_months,
         delay_in_months=new_months - original_months,
     )
+
+
+def simulate_new_goal(target_amount: Decimal, years: int, assumed_return_pct: Decimal = Decimal("10.0")) -> dict:
+    """Calculate the required monthly SIP for a hypothetical new goal."""
+    if years <= 0:
+        return {"error": "years must be > 0"}
+
+    months = years * 12
+    rate_monthly = assumed_return_pct / Decimal("100.0") / Decimal("12.0")
+
+    # Future Value of Annuity formula: FV = P * (((1 + r)^n - 1) / r)
+    # So P = FV * r / ((1 + r)^n - 1)
+    if rate_monthly > 0:
+        num = target_amount * rate_monthly
+        den = Decimal(math.pow(float(1 + rate_monthly), months)) - 1
+        req = num / den
+    else:
+        req = target_amount / Decimal(months)
+
+    return {
+        "target_amount": str(target_amount),
+        "years": years,
+        "assumed_return_pct": str(assumed_return_pct),
+        "required_monthly_sip": str(round(req, 2)),
+    }

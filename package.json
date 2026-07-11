@@ -4,6 +4,7 @@
   "private": true,
   "description": "AWS CDK infrastructure for FinOS, an autonomous financial co-pilot for Indian retail investors.",
   "scripts": {
+    "dev": "cd frontend && npm run dev",
     "build": "tsc --noEmit",
     "cdk": "cdk",
     "synth": "cdk synth",

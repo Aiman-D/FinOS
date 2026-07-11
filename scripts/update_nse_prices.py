@@ -16,7 +16,6 @@ from typing import Any
 
 import boto3
 from botocore.exceptions import BotoCoreError, ClientError
-
 from finos.data.nse_client import HoldingPriceUpdate, NseClient
 
 logger = logging.getLogger("finos.update_nse_prices")
@@ -31,9 +30,7 @@ class RedshiftConfig:
 
 def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--user-id", required=True, help="FinOS user_id whose NSE holdings should be refreshed."
-    )
+    parser.add_argument("--user-id", required=True, help="FinOS user_id whose NSE holdings should be refreshed.")
     parser.add_argument(
         "--symbols",
         nargs="*",
@@ -42,9 +39,7 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     parser.add_argument("--database", default=os.getenv("REDSHIFT_DATABASE", "finos"))
     parser.add_argument("--workgroup-name", default=os.getenv("REDSHIFT_WORKGROUP_NAME"))
     parser.add_argument("--secret-arn", default=os.getenv("REDSHIFT_SECRET_ARN"))
-    parser.add_argument(
-        "--dry-run", action="store_true", help="Fetch and print updates without writing Redshift."
-    )
+    parser.add_argument("--dry-run", action="store_true", help="Fetch and print updates without writing Redshift.")
     return parser.parse_args(argv)
 
 
@@ -82,9 +77,7 @@ def main(argv: Sequence[str]) -> int:
     if args.dry_run:
         print(json.dumps([update.model_dump(mode="json") for update in updates], indent=2))
         if quote_response.failed_symbols:
-            logger.warning(
-                "partial_nse_failures", extra={"failed_symbols": quote_response.failed_symbols}
-        )
+            logger.warning("partial_nse_failures", extra={"failed_symbols": quote_response.failed_symbols})
         return 0 if not quote_response.failed_symbols else 2
 
     if redshift is None or config is None:
@@ -192,9 +185,7 @@ def wait_for_statement(redshift: Any, statement_id: str) -> None:
         if status == "FINISHED":
             return
         if status in {"FAILED", "ABORTED"}:
-            raise RuntimeError(
-                description.get("Error", f"Redshift statement {statement_id} {status}")
-            )
+            raise RuntimeError(description.get("Error", f"Redshift statement {statement_id} {status}"))
         time.sleep(0.5)
 
 

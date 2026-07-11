@@ -1,140 +1,103 @@
 <div align="center">
-  <br />
-  <h1>💸 FinOS</h1>
-  <p>
-    <strong>Your autonomous CFO that finds you before you need it.</strong>
-  </p>
-  <br />
+  <img src="https://img.icons8.com/color/96/000000/diamond.png" alt="FinOS Logo" width="80" />
+  <h1>FinOS</h1>
+  <p><strong>An autonomous, multi-agent financial operating system for the Indian market.</strong></p>
 
-  ![Python 3.12](https://img.shields.io/badge/Python-3.12-blue.svg?style=for-the-badge&logo=python&logoColor=white)
-  ![FastAPI](https://img.shields.io/badge/FastAPI-0.111-009688.svg?style=for-the-badge&logo=fastapi&logoColor=white)
-  ![React](https://img.shields.io/badge/React-18-61DAFB.svg?style=for-the-badge&logo=react&logoColor=black)
-  ![LangGraph](https://img.shields.io/badge/LangGraph-AI-FF9900.svg?style=for-the-badge&logo=openai&logoColor=white)
-  ![Docker](https://img.shields.io/badge/Docker-Enabled-2496ED.svg?style=for-the-badge&logo=docker&logoColor=white)
-  
-  <br />
+  [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
+  [![React 19](https://img.shields.io/badge/React-19-black.svg?logo=react)](https://react.dev/)
+  [![LangGraph](https://img.shields.io/badge/LangGraph-Enabled-orange.svg)](https://python.langchain.com/docs/langgraph/)
+  [![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688.svg?logo=fastapi)](https://fastapi.tiangolo.com/)
+  [![WebAuthn](https://img.shields.io/badge/Security-WebAuthn-brightgreen.svg)](https://webauthn.io/)
 </div>
 
-FinOS is an **autonomous, multi-agent financial operating system** designed for Indian retail investors (architected to be extensible globally). It is not just a passive dashboard—it is a proactive financial co-pilot that monitors your wealth 24/7. When an anomaly is detected, an opportunity arises, or a goal is at risk, FinOS proactively reaches out to you via WhatsApp, Email, or Web Push before you even think to check your accounts.
+<br />
+
+**FinOS** is a localized financial operating system driven by a network of specialized AI agents. It leverages LangGraph to coordinate distinct sub-agents—from Portfolio optimization and Tax harvesting to document querying via a fully local RAG engine.
+
+Designed specifically for the Indian financial context, FinOS operates on a modern passwordless authentication model utilizing biometric passkeys (WebAuthn).
 
 ---
 
-## ✨ Features
+## ✨ Key Features
 
-- 🧠 **LangGraph Agentic Network**: 5 specialized agents (Portfolio, Debt, Tax, Goal, Spend) operate under a Router/Supervisor. They calculate deterministic financial realities (no LLM math hallucinations) and synthesize the advice.
-- 🔐 **Zero-Trust WebAuthn**: Complete passwordless authentication using TouchID / FaceID (Biometric Passkeys).
-- ⛓️ **Blockchain Integration**: Directly connect MetaMask via `ethers.js` to track crypto portfolios alongside traditional fiat assets via `web3.py`.
-- 📱 **Autonomous Push Engine**: Background tasks that can autonomously text you via WhatsApp (Twilio) or Email (Resend) upon detecting severe portfolio drift or unusual spends.
-- ⚖️ **LLM-as-a-Judge Evals**: A built-in evaluation framework that scores agent responses for hallucination and routing accuracy before code reaches production.
-- 🐳 **Instantly Deployable**: Fully dockerized backend and frontend.
+- 🤖 **Multi-Agent Orchestration**: A central Supervisor LLM categorizes user intents and dynamically routes them to specialized sub-agents running concurrently.
+- 📚 **Local RAG Engine**: Upload financial policies or statements to the `data/documents` folder. The Knowledge Agent generates secure answers using ChromaDB and HuggingFace embedded vectors.
+- 📊 **Autopilot Execution**: FinOS evaluates competing financial tradeoffs (e.g., debt prepay vs equity investment) and recommends the highest-yield mathematical strategy.
+- 🔐 **Zero-Trust Passkeys**: Passwordless biometric authentication built natively into the app, eliminating credential theft vectors.
+- 🎨 **Modern UI/UX**: Next-generation frontend built with React, Vite, Framer Motion, and Three.js for a seamless user experience.
 
----
+## 🏗 Architecture
 
-## 🏗️ Architecture
+FinOS is built on a distributed agent state machine powered by **LangGraph**, communicating with a **FastAPI** backend and a **Vite/React** frontend.
 
 ```mermaid
 graph TD
-    User([User / Browser]) <-->|WebAuthn & UI| Frontend[React / Vite Frontend]
-    Frontend <-->|REST / SSE| Backend[FastAPI Backend]
+    User([User Request]) --> Supervisor[Supervisor Agent]
 
-    subgraph LangGraph AI Engine
-        Supervisor[Supervisor Agent]
-        Supervisor --> Portfolio[Portfolio Agent]
-        Supervisor --> Tax[Tax Agent]
-        Supervisor --> Debt[Debt Agent]
-        Supervisor --> Goal[Goal Agent]
-        Supervisor --> Spend[Spend Agent]
-    end
+    Supervisor --> |"Analyze Markets"| Portfolio[Portfolio Agent]
+    Supervisor --> |"Tax Harvesting"| Tax[Tax Agent]
+    Supervisor --> |"Query Docs"| Knowledge[Knowledge Agent (RAG)]
+    Supervisor --> |"Loans"| Debt[Debt Agent]
 
-    Backend <--> Supervisor
-    
-    subgraph Data Layer
-        DB[(PostgreSQL + pgvector)]
-        MemoryAgent[Memory Agent]
-    end
-    
-    Backend <--> DB
-    Supervisor <--> MemoryAgent
-    MemoryAgent <--> DB
+    Portfolio --> ToolNode[(Tools Node)]
+    Tax --> ToolNode
+    Knowledge --> ToolNode
+    Debt --> ToolNode
 
-    subgraph Push Engine
-        Cron[Anomaly Detector] --> Twilio(WhatsApp)
-        Cron --> Resend(Email)
-    end
-    
-    Backend -.-> Cron
+    ToolNode --> Portfolio
+    ToolNode --> Tax
+    ToolNode --> Knowledge
+    ToolNode --> Debt
+
+    Portfolio --> Merger{Merger Node}
+    Tax --> Merger
+    Knowledge --> Merger
+    Debt --> Merger
+
+    Merger --> FinalAnswer([Final Response])
 ```
 
----
+## 🚀 Quick Start
 
-## 🛠️ Tech Stack
+### 1. Backend & Worker Setup
 
-### AI / LLM Orchestration
-- **Python 3.12**, **LangGraph**, **Pydantic v2** (Strictly typed inputs/outputs), **Claude/GPT models**.
-- Custom Eval Harness (Judge Model scoring Factual Accuracy & Hallucinations).
-
-### Backend
-- **FastAPI**, **WebSockets** (Real-time updates), **SSE** (Server-Sent Events for streaming chat).
-- **PostgreSQL** (Neon/Supabase) with `pgvector` for both the data warehouse and Memory Agent.
-- **Web3.py** for backend blockchain analytics.
-- **Twilio** & **Resend** for Push Notifications.
-
-### Frontend
-- **React 18**, **Vite**, **TypeScript**, **Tailwind CSS** (Custom Dark Mode).
-- **Recharts** (Data Visualization), **Framer Motion** (Micro-animations).
-- `@simplewebauthn` for Biometric Passkeys.
-- `ethers.js` for Wallet Connections.
-
----
-
-## 🚀 Getting Started
-
-You can run FinOS entirely via Docker.
-
-### 1. Environment Variables
-Copy the `.env.example` file and add your keys (you can use mock keys for local testing):
 ```bash
-cp .env.example .env.local
-```
-*(Tip: Use Groq for free LLaMA 3 models, Neon/Supabase for free Postgres, and Twilio Sandbox for free WhatsApp testing).*
-
-### 2. Run with Docker Compose
-Spin up the FastAPI backend, the React/Nginx frontend, and the local `pgvector` database instantly:
-```bash
-docker-compose up --build
-```
-- **Frontend**: [http://localhost:5173](http://localhost:5173)
-- **Backend API**: [http://localhost:8000](http://localhost:8000)
-
-### 3. Run Manually (Optional)
-If you prefer not to use Docker:
-```bash
-# Terminal 1: Backend
-python -m venv .venv
+# 1. Create a virtual environment and install dependencies
+python3 -m venv .venv
 source .venv/bin/activate
 pip install -e .
-uvicorn finos.api.main:app --reload
 
-# Terminal 2: Frontend
+# 2. Start the FastAPI server
+uvicorn finos.api.main:app --reload --port 8000
+
+# 3. Start the background worker (optional, for cron evaluation)
+python src/finos/worker.py
+```
+
+### 2. Frontend Setup
+
+```bash
+# 1. Navigate to the frontend directory
 cd frontend
+
+# 2. Install dependencies
 npm install
+
+# 3. Start the Vite dev server
 npm run dev
 ```
 
----
+Visit `http://localhost:5173` to interact with your autonomous financial advisor!
 
-## 🧪 Evals (Quality Gate)
-Before merging any new changes to the agent logic, you must pass the evaluation suite.
+## 🧪 Testing
+
+FinOS includes a comprehensive test suite covering API integration, routing logic, and core utilities.
+
 ```bash
-# Run the smoke suite locally
-python evals/runner.py --smoke
-
-# Run the full 50-case suite
-python evals/runner.py --full
+pytest tests/
 ```
-*Note: If the judge model scores accuracy below 80%, the GitHub CI/CD Action will block your PR.*
 
 ---
 <div align="center">
-  <i>Designed and built for the modern autonomous era.</i>
+  <p>Built with ❤️ for modern financial management.</p>
 </div>

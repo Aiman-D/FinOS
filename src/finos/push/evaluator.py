@@ -7,6 +7,8 @@ from langchain_core.messages import HumanMessage
 
 # We import the graph directly to run the agent when a trigger hits
 from finos.agents.graph import build_graph
+from finos.push.telegram import send_telegram
+from finos.push.whatsapp import send_whatsapp
 from finos.tools.debt import credit_utilisation, get_emis
 from finos.tools.portfolio import compute_drift
 from finos.tools.spend import detect_anomaly
@@ -63,9 +65,7 @@ def evaluate_user(user_id: str):
     if now.month == 3 and now.day >= 8 and now.day <= 15:
         tax_due = advance_tax_due(user_id)
         if tax_due.amount_due > 0:
-            alerts.append(
-                {"agent": "tax", "trigger": "Advance tax due", "details": f"₹{tax_due.amount_due} due by March 15"}
-            )
+            alerts.append({"agent": "tax", "trigger": "Advance tax due", "details": f"₹{tax_due.amount_due} due by March 15"})
 
     # 4. Evaluate Spend
     anomalies = detect_anomaly(user_id)
@@ -100,7 +100,9 @@ def evaluate_user(user_id: str):
         result = graph.invoke(state)
         final_answer = result["messages"][-1].content
 
-        # Here we would dispatch the final_answer to Whatsapp/SNS
+        # Here we would dispatch the final_answer to Whatsapp/Telegram/SNS
+        send_whatsapp(user_id, "whatsapp:+919876543210", "evaluator", final_answer)
+        send_telegram(user_id, "evaluator", final_answer)
         print(f"Generated alert for {user_id}: {final_answer}")
         return final_answer
 
@@ -109,8 +111,19 @@ def evaluate_user(user_id: str):
 
 def vercel_cron_handler(request=None):
     """Vercel Cron / Generic HTTP entry point for nightly evaluation."""
-    # In a real app, we iterate over all active users in the DB.
-    # For now, we hardcode the test user.
-    user_id = "user_123"
-    evaluate_user(user_id)
+    from sqlmodel import select
+
+    from finos.db.engine import get_session
+    from finos.db.models import User
+
+    try:
+        session_gen = get_session()
+        session = next(session_gen)
+        users = session.exec(select(User)).all()
+        for user in users:
+            evaluate_user(str(user.email))  # assuming email is used as user_id in the system
+    except Exception as e:
+        print(f"Failed to evaluate users: {e}")
+        return {"status": "error", "message": str(e)}
+
     return {"status": "success", "message": "Evaluation complete."}

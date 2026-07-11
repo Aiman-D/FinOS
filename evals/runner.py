@@ -4,12 +4,12 @@ import argparse
 import time
 from uuid import uuid4
 
+from finos.agents.graph import build_graph
 from langchain_core.messages import HumanMessage
 
 from evals.db import log_eval_run
 from evals.judge import evaluate_run
 from evals.test_suite import TestCase, get_full_suite, get_smoke_suite
-from finos.agents.graph import build_graph
 
 
 def run_test(test_case: TestCase, graph) -> bool:
@@ -30,14 +30,13 @@ def run_test(test_case: TestCase, graph) -> bool:
     # Try running the graph
     try:
         import os
-        if os.getenv("GROQ_API_KEY") == "mock" or not os.getenv("GROQ_API_KEY"):
-            print("Using MOCK agent execution because no API key is set.")
-            actual_answer = "Mocked answer because no API key."
-            actual_agents_fired = test_case.expected_agents
-        else:
-            result = graph.invoke(state)
-            actual_answer = result["messages"][-1].content
-            actual_agents_fired = result.get("agents_fired", [])
+
+        if not os.getenv("GROQ_API_KEY") or os.getenv("GROQ_API_KEY") == "mock":
+            raise ValueError("GROQ_API_KEY must be set. Mock execution is disabled in CI.")
+
+        result = graph.invoke(state)
+        actual_answer = result["messages"][-1].content
+        actual_agents_fired = result.get("agents_fired", [])
     except Exception as e:
         print(f"Agent failed to execute: {e}")
         actual_answer = f"ERROR: {str(e)}"

@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS finos_memory.user_memory (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id UUID NOT NULL,
     content TEXT NOT NULL,
-    embedding vector(1536) NOT NULL,
+    embedding vector(384) NOT NULL,
     memory_type TEXT NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     last_accessed TIMESTAMPTZ NOT NULL DEFAULT now(),

@@ -59,9 +59,7 @@ def generate_digest_html(user_name: str, net_worth_delta: str, insights: list[st
     """
 
 
-def send_weekly_digest(
-    user_id: str, to_email: str, user_name: str, net_worth_delta: str, insights: list[str], action_items: list[str]
-) -> bool:
+def send_weekly_digest(user_id: str, to_email: str, user_name: str, net_worth_delta: str, insights: list[str], action_items: list[str]) -> bool:
     """Send the weekly digest via Resend."""
     html_body = generate_digest_html(user_name, net_worth_delta, insights, action_items)
     subject = "Your FinOS Weekly Digest"
@@ -74,6 +72,22 @@ def send_weekly_digest(
             print(f"[MOCK EMAIL to {to_email}] Subject: {subject}")
 
         log_push(user_id, "email", "supervisor", "Weekly Digest Sent")
+        return True
+    except Exception as exc:
+        print(f"Resend Error: {exc}")
+        return False
+
+
+def send_email(user_id: str, to_email: str, agent: str, subject: str, message: str) -> bool:
+    """Send a generic email alert."""
+    try:
+        if os.getenv("RESEND_API_KEY"):
+            response = resend.Emails.send({"from": FROM_EMAIL, "to": to_email, "subject": subject, "html": f"<p>{message}</p>"})
+            print(f"Email sent! Message ID: {response['id']}")
+        else:
+            print(f"[MOCK EMAIL to {to_email}] Subject: {subject} | Body: {message}")
+
+        log_push(user_id, "email", agent, subject)
         return True
     except Exception as exc:
         print(f"Resend Error: {exc}")

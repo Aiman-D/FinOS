@@ -24,7 +24,6 @@ export const useSSE = () => {
     setIsStreaming(true);
     try {
       // In a real implementation this would use EventSource or fetch reader
-      // For now, we mock the REST call to /agent/run from our FastAPI backend
       const res = await fetch(`${API_BASE}/agent/run`, {
         method: 'POST',
         headers: {

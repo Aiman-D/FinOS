@@ -28,9 +28,9 @@ def check_80c(user_id: str, financial_year: str) -> dict:
 
 
 @tool
-def advance_tax_due(user_id: str) -> dict:
-    """Calculate advance tax due."""
-    return tax.advance_tax_due(user_id).model_dump()
+def advance_tax_due(user_id: str, total_estimated_liability: float = 0.0, paid_so_far: float = 0.0) -> dict:
+    """Calculate advance tax due given an estimated total liability and tax already paid."""
+    return tax.advance_tax_due(user_id, total_estimated_liability, paid_so_far).model_dump()
 
 
 @tool
@@ -67,17 +67,12 @@ def tax_node(state: AgentState) -> dict:
             "Explain in Indian context (₹, Lakhs, Crores, Old/New Regime)."
         )
     )
-    
+
     context_msgs = []
     if state.memory_context:
-        context_msgs = [
-            SystemMessage(content=f"User Memory/Context:\n{'- ' + chr(10).join(state.memory_context)}")
-        ]
-        
+        context_msgs = [SystemMessage(content=f"User Memory/Context:\n{'- ' + chr(10).join(state.memory_context)}")]
+
     messages = [system_msg] + context_msgs + state.messages
     response = tax_llm.invoke(messages)
-    
-    return {
-        "messages": [response],
-        "agents_fired": ["tax_agent"]
-    }
+
+    return {"messages": [response], "agents_fired": ["tax_agent"]}

@@ -21,7 +21,13 @@ else:
 
 
 def create_db_and_tables():
-    SQLModel.metadata.create_all(engine)
+    # Import all models so SQLModel registers them before create_all
+    import finos.db.models  # noqa: F401
+
+    try:
+        SQLModel.metadata.create_all(engine)
+    except Exception as e:
+        print(f"Warning: Could not create tables. Database might be sleeping or unreachable: {e}")
 
 
 def get_session():

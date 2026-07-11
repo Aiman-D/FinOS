@@ -7,27 +7,45 @@ import { startRegistration, startAuthentication } from '@simplewebauthn/browser'
 
 import { API_BASE } from '../config';
 
+import { useAuth } from '../hooks/useAuth';
+
 export const Login: React.FC = () => {
   const navigate = useNavigate();
+  const { login, register, setToken, setUserId } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isAuthenticating, setIsAuthenticating] = useState(false);
   const [anomalyLocked, setAnomalyLocked] = useState(false);
+  const [isLoginMode, setIsLoginMode] = useState(true);
 
-  const handleStandardLogin = (e: React.FormEvent) => {
+  const handleStandardSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Simulate login
     setIsAuthenticating(true);
-    setTimeout(() => {
-      // Mock session locking feature
-      if (email.includes('lock')) {
+
+    if (email.includes('lock')) {
+      setTimeout(() => {
         setAnomalyLocked(true);
         setIsAuthenticating(false);
-      } else {
-        localStorage.setItem('finos_token', 'mock_jwt_token_123');
+      }, 1000);
+      return;
+    }
+
+    if (isLoginMode) {
+      const success = await login(email, password);
+      if (success) {
         navigate('/dashboard');
+      } else {
+        alert("Login failed. Please check credentials.");
       }
-    }, 1000);
+    } else {
+      const success = await register(email, password);
+      if (success) {
+        navigate('/dashboard');
+      } else {
+        alert("Sign up failed. User may already exist.");
+      }
+    }
+    setIsAuthenticating(false);
   };
 
   const handleRegisterPasskey = async () => {
@@ -91,7 +109,8 @@ export const Login: React.FC = () => {
 
       if (verifyResp.ok) {
         const data = await verifyResp.json();
-        localStorage.setItem('finos_token', data.access_token);
+        setToken(data.access_token);
+        setUserId(email);
         navigate('/dashboard');
       } else {
         const error = await verifyResp.json();
@@ -119,9 +138,10 @@ export const Login: React.FC = () => {
         transition={{ duration: 0.4 }}
         className="w-full max-w-md bg-[#0a0a0a] border border-white/10 rounded-2xl p-8 shadow-2xl relative z-10"
       >
-        <div className="flex items-center gap-2 justify-center mb-8">
-          <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center">
-            <span className="text-black font-bold text-xl leading-none mt-[1px]">F</span>
+        <div className="flex items-center gap-3 justify-center mb-8">
+          <div className="flex gap-1 items-center">
+            <div className="w-2 h-6 bg-white transform -skew-x-12" />
+            <div className="w-2 h-6 bg-white/50 transform -skew-x-12" />
           </div>
           <span className="font-bold text-2xl text-white tracking-tight">FinOS</span>
         </div>
@@ -138,7 +158,7 @@ export const Login: React.FC = () => {
           </div>
         )}
 
-        <form onSubmit={handleStandardLogin} className="space-y-4">
+        <form onSubmit={handleStandardSubmit} className="space-y-4">
           <div>
             <label className="block text-xs font-medium text-secondaryText mb-1">Email Address</label>
             <input
@@ -167,9 +187,19 @@ export const Login: React.FC = () => {
             disabled={isAuthenticating}
             className="w-full bg-white text-black font-semibold rounded-lg px-4 py-3 text-sm hover:bg-neutral-200 transition-colors flex justify-center items-center gap-2"
           >
-            {isAuthenticating ? 'Authenticating...' : 'Sign In'}
+            {isAuthenticating ? 'Processing...' : (isLoginMode ? 'Sign In' : 'Sign Up')}
             {!isAuthenticating && <ArrowRight className="w-4 h-4" />}
           </button>
+
+          <div className="text-center mt-2">
+            <button
+              type="button"
+              onClick={() => setIsLoginMode(!isLoginMode)}
+              className="text-xs text-secondaryText hover:text-white transition-colors"
+            >
+              {isLoginMode ? "Don't have an account? Sign Up" : "Already have an account? Sign In"}
+            </button>
+          </div>
         </form>
 
         <div className="mt-8 relative flex items-center justify-center">

@@ -32,9 +32,9 @@ def get_xirr(user_id: str) -> float:
 
 
 @tool
-def compare_benchmark(user_id: str) -> dict:
-    """Compare portfolio return against a fixed benchmark (Nifty 50)."""
-    return portfolio.compare_benchmark(user_id).model_dump()
+def compare_benchmark(user_id: str, benchmark_return_pct: float = 12.5) -> dict:
+    """Compare portfolio return against a benchmark (e.g., Nifty 50 defaults to 12.5%)."""
+    return portfolio.compare_benchmark(user_id, benchmark_return_pct).model_dump()
 
 
 @tool
@@ -61,25 +61,23 @@ def portfolio_node(state: AgentState) -> dict:
         content=(
             "You are the FinOS Portfolio Agent. Your job is to analyze the user's asset allocation, "
             "calculate drift, and suggest rebalancing trades. "
+            "If the user asks about a hypothetical portfolio or hypothetical allocation (e.g., 'What if I had 50% Equity?'), "
+            "do NOT attempt to use tools like `compute_drift` or `rebalance_calc` which rely on existing database records. "
+            "Instead, use your own reasoning to answer their hypothetical query directly. "
             "You are also Crypto-aware. If the user provides an Ethereum wallet address, you can fetch their on-chain balance "
             "and include it as a high-risk asset in their portfolio diversification strategy. "
-            f"The current user's ID is {state.user_id}. Always use this user_id when calling tools. "
+            f"The current user's ID is {state.user_id}. Always use this user_id when calling tools that require it. "
             "Never execute actual trades. Explain financial concepts in Indian context (₹, Lakhs, Crores, NSE)."
         )
     )
-    
+
     # We pass the system message + memory context + existing messages
     context_msgs = []
     if state.memory_context:
-        context_msgs = [
-            SystemMessage(content=f"User Memory/Context:\n{'- ' + chr(10).join(state.memory_context)}")
-        ]
-        
+        context_msgs = [SystemMessage(content=f"User Memory/Context:\n{'- ' + chr(10).join(state.memory_context)}")]
+
     messages = [system_msg] + context_msgs + state.messages
     response = portfolio_llm.invoke(messages)
-    
+
     # Return updated state
-    return {
-        "messages": [response],
-        "agents_fired": ["portfolio_agent"]
-    }
+    return {"messages": [response], "agents_fired": ["portfolio_agent"]}
