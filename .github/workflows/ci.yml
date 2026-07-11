@@ -41,6 +41,8 @@ jobs:
           pip install -e .[test]
           pip install pytest
       - name: Run Pytest
+        env:
+          GROQ_API_KEY: mock_key
         run: pytest tests/
 
   llm-eval-gate:
