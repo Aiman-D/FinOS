@@ -32,12 +32,12 @@ FinOS is built on a distributed agent state machine powered by **LangGraph**, co
 
 ```mermaid
 graph TD
-    User([User Request]) --> Supervisor[Supervisor Agent]
+    User(["User Request"]) --> Supervisor["Supervisor Agent"]
 
-    Supervisor --> |"Analyze Markets"| Portfolio[Portfolio Agent]
-    Supervisor --> |"Tax Harvesting"| Tax[Tax Agent]
-    Supervisor --> |"Query Docs"| Knowledge[Knowledge Agent (RAG)]
-    Supervisor --> |"Loans"| Debt[Debt Agent]
+    Supervisor --> |"Analyze Markets"| Portfolio["Portfolio Agent"]
+    Supervisor --> |"Tax Harvesting"| Tax["Tax Agent"]
+    Supervisor --> |"Query Docs"| Knowledge["Knowledge Agent (RAG)"]
+    Supervisor --> |"Loans"| Debt["Debt Agent"]
 
     Portfolio --> ToolNode[(Tools Node)]
     Tax --> ToolNode
@@ -54,7 +54,7 @@ graph TD
     Knowledge --> Merger
     Debt --> Merger
 
-    Merger --> FinalAnswer([Final Response])
+    Merger --> FinalAnswer(["Final Response"])
 ```
 
 ## 🚀 Quick Start
