@@ -61,6 +61,15 @@ graph TD
 
 ### 1. Backend & Worker Setup
 
+FinOS can be run via Docker or locally.
+
+**Option A: Docker Compose (Recommended)**
+```bash
+# Start the entire distributed stack (Postgres, Redis, FastAPI, Worker)
+docker-compose up -d
+```
+
+**Option B: Local Setup**
 ```bash
 # 1. Create a virtual environment and install dependencies
 python3 -m venv .venv
