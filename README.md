@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="https://img.icons8.com/color/96/000000/diamond.png" alt="FinOS Logo" width="80" />
+
   <h1>FinOS</h1>
   <p><strong>An autonomous, multi-agent financial operating system for the Indian market.</strong></p>
 
