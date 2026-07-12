@@ -106,7 +106,4 @@ FinOS includes a comprehensive test suite covering API integration, routing logi
 pytest tests/
 ```
 
----
-<div align="center">
-  <p>Built with ❤️ for modern financial management.</p>
-</div>
+
