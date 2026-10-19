@@ -1,9 +1,10 @@
+from langchain_core.documents import Document
+
 from finos.tools.rag import (
     BM25Index,
     detect_prompt_injection,
     query_documents,
 )
-from langchain_core.documents import Document
 
 
 def test_detect_prompt_injection_adversarial():

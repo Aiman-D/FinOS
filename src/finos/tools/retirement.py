@@ -1,7 +1,8 @@
 from decimal import Decimal
 
-from finos.tools.db import execute_sql
 from pydantic import BaseModel
+
+from finos.tools.db import execute_sql
 
 
 class FireNumber(BaseModel):

@@ -16,6 +16,7 @@ from typing import Any
 
 import boto3
 from botocore.exceptions import BotoCoreError, ClientError
+
 from finos.data.nse_client import HoldingPriceUpdate, NseClient
 
 logger = logging.getLogger("finos.update_nse_prices")

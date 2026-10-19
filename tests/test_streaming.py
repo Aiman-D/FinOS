@@ -2,9 +2,10 @@
 
 import json
 
+from langchain_core.messages import AIMessage
+
 from finos.agents.base import AgentState
 from finos.agents.graph import build_graph, should_route_to
-from langchain_core.messages import AIMessage
 
 
 def test_should_route_to_single_agent():

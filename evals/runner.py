@@ -11,12 +11,12 @@ import sys
 import time
 from uuid import uuid4
 
-from finos.agents.graph import build_graph
 from langchain_core.messages import HumanMessage
 
 from evals.db import log_eval_run
 from evals.judge import EvalResult, evaluate_run
 from evals.test_suite import TestCase, get_full_suite, get_smoke_suite
+from finos.agents.graph import build_graph
 
 
 def run_test(test_case: TestCase, graph) -> tuple[bool, EvalResult, int, list[str]]:
