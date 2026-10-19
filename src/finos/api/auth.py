@@ -2,6 +2,7 @@
 
 import base64
 import json
+import os
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
@@ -10,7 +11,7 @@ import jwt
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
 from pydantic import BaseModel
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlmodel import Session, select
 from webauthn import (
     base64url_to_bytes,
@@ -34,9 +35,6 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 
 def get_password_hash(password: str) -> str:
     return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
-
-
-from pydantic_settings import SettingsConfigDict
 
 
 class AuthSettings(BaseSettings):
@@ -130,9 +128,18 @@ async def register_user(login: LoginRequest, session: Annotated[Session, Depends
     return Token(access_token=access_token, token_type="bearer")
 
 
-RP_ID = "localhost"
-RP_NAME = "FinOS"
-ORIGIN = "http://localhost:5173"
+RP_ID = os.getenv("WEBAUTHN_RP_ID", "localhost")
+RP_NAME = os.getenv("WEBAUTHN_RP_NAME", "FinOS")
+ORIGIN = os.getenv("WEBAUTHN_ORIGIN", "http://localhost:5173")
+CHALLENGE_TTL_MINUTES = 5
+
+
+def _is_challenge_expired(created_at: datetime | None) -> bool:
+    if not created_at:
+        return False
+    now = datetime.now(UTC)
+    dt = created_at if created_at.tzinfo else created_at.replace(tzinfo=UTC)
+    return (now - dt) > timedelta(minutes=CHALLENGE_TTL_MINUTES)
 
 
 def _bytes_to_b64(b: bytes) -> str:
@@ -154,13 +161,14 @@ async def get_registration_options(user_id: str, session: Annotated[Session, Dep
         user_display_name=user_id,
     )
 
-    # Store challenge as base64url string
+    # Store challenge as base64url string with current UTC timestamp
     challenge_b64 = _bytes_to_b64(options.challenge)
     challenge_record = session.get(PasskeyChallenge, user_id)
     if challenge_record:
         challenge_record.challenge_b64 = challenge_b64
+        challenge_record.created_at = datetime.now(UTC)
     else:
-        challenge_record = PasskeyChallenge(user_id=user_id, challenge_b64=challenge_b64)
+        challenge_record = PasskeyChallenge(user_id=user_id, challenge_b64=challenge_b64, created_at=datetime.now(UTC))
         session.add(challenge_record)
     session.commit()
 
@@ -174,7 +182,16 @@ async def verify_registration(user_id: str, request: Request, session: Annotated
     if not challenge_record or not challenge_record.challenge_b64:
         raise HTTPException(status_code=400, detail="No challenge found")
 
+    if _is_challenge_expired(challenge_record.created_at):
+        session.delete(challenge_record)
+        session.commit()
+        raise HTTPException(status_code=400, detail="Passkey challenge expired")
+
     expected_challenge = _b64_to_bytes(challenge_record.challenge_b64)
+
+    # Delete challenge immediately to prevent replay attacks
+    session.delete(challenge_record)
+    session.commit()
 
     try:
         verification = verify_registration_response(
@@ -218,8 +235,9 @@ async def get_authentication_options(user_id: str, session: Annotated[Session, D
     challenge_record = session.get(PasskeyChallenge, user_id)
     if challenge_record:
         challenge_record.challenge_b64 = challenge_b64
+        challenge_record.created_at = datetime.now(UTC)
     else:
-        challenge_record = PasskeyChallenge(user_id=user_id, challenge_b64=challenge_b64)
+        challenge_record = PasskeyChallenge(user_id=user_id, challenge_b64=challenge_b64, created_at=datetime.now(UTC))
         session.add(challenge_record)
     session.commit()
 
@@ -234,7 +252,16 @@ async def verify_authentication(user_id: str, request: Request, session: Annotat
     if not challenge_record or not challenge_record.challenge_b64:
         raise HTTPException(status_code=400, detail="No challenge found")
 
+    if _is_challenge_expired(challenge_record.created_at):
+        session.delete(challenge_record)
+        session.commit()
+        raise HTTPException(status_code=400, detail="Passkey challenge expired")
+
     expected_challenge = _b64_to_bytes(challenge_record.challenge_b64)
+
+    # Delete challenge immediately to prevent replay attacks
+    session.delete(challenge_record)
+    session.commit()
 
     statement = select(PasskeyCredential).where(PasskeyCredential.user_id == user_id)
     credentials = session.exec(statement).all()

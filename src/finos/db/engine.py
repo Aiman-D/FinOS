@@ -2,7 +2,7 @@
 
 import os
 
-from sqlmodel import Session, SQLModel, create_engine
+from sqlmodel import Session, SQLModel, create_engine, text
 
 database_url = os.getenv("DATABASE_URL")
 
@@ -26,6 +26,13 @@ def create_db_and_tables():
 
     try:
         SQLModel.metadata.create_all(engine)
+        # Safe backward-compatible SQLite migration check
+        with Session(engine) as session:
+            try:
+                session.exec(text("ALTER TABLE passkeychallenge ADD COLUMN created_at TIMESTAMP"))
+                session.commit()
+            except Exception:
+                pass
     except Exception as e:
         print(f"Warning: Could not create tables. Database might be sleeping or unreachable: {e}")
 

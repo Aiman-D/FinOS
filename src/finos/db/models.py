@@ -46,6 +46,7 @@ class PasskeyCredential(SQLModel, table=True):
 class PasskeyChallenge(SQLModel, table=True):
     user_id: str = Field(primary_key=True)
     challenge_b64: str  # base64url-encoded
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 class Transaction(SQLModel, table=True):

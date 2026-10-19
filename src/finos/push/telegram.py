@@ -38,3 +38,12 @@ def send_telegram_message(text: str, chat_id: str | None = None) -> bool:
     except Exception as e:
         logger.error(f"Failed to send Telegram message: {e}")
         return False
+
+
+def send_telegram(user_id: str, agent: str, message: str) -> bool:
+    """Send a telegram message and log the event."""
+    from finos.push.whatsapp import log_push
+
+    success = send_telegram_message(message)
+    log_push(user_id, "telegram", agent, message)
+    return success
