@@ -6,6 +6,19 @@ from langchain_core.messages import ToolMessage
 from langgraph.graph import END, StateGraph
 from langgraph.prebuilt import ToolNode
 
+from finos.agents.base import AgentState
+from finos.agents.data_scientist import DATA_SCIENTIST_TOOLS, data_scientist_node
+from finos.agents.debt_agent import DEBT_TOOLS, debt_node
+from finos.agents.goal_agent import GOAL_TOOLS, goal_node
+from finos.agents.insurance_agent import INSURANCE_TOOLS, insurance_node
+from finos.agents.knowledge_agent import KNOWLEDGE_TOOLS, knowledge_node
+from finos.agents.portfolio_agent import PORTFOLIO_TOOLS, portfolio_node
+from finos.agents.retirement_agent import RETIREMENT_TOOLS, retirement_node
+from finos.agents.robo_advisor_agent import ROBO_TOOLS, robo_advisor_node
+from finos.agents.spend_agent import SPEND_TOOLS, spend_node
+from finos.agents.supervisor import merger_node, supervisor_node
+from finos.agents.tax_agent import TAX_TOOLS, tax_node
+
 
 class StringifiedToolNode(ToolNode):
     def invoke(self, input, config=None, **kwargs):
@@ -21,20 +34,6 @@ class StringifiedToolNode(ToolNode):
             if isinstance(msg, ToolMessage) and not isinstance(msg.content, str):
                 msg.content = json.dumps(msg.content, default=str)
         return res
-
-
-from finos.agents.base import AgentState
-from finos.agents.data_scientist import DATA_SCIENTIST_TOOLS, data_scientist_node
-from finos.agents.debt_agent import DEBT_TOOLS, debt_node
-from finos.agents.goal_agent import GOAL_TOOLS, goal_node
-from finos.agents.insurance_agent import INSURANCE_TOOLS, insurance_node
-from finos.agents.knowledge_agent import KNOWLEDGE_TOOLS, knowledge_node
-from finos.agents.portfolio_agent import PORTFOLIO_TOOLS, portfolio_node
-from finos.agents.retirement_agent import RETIREMENT_TOOLS, retirement_node
-from finos.agents.robo_advisor_agent import ROBO_TOOLS, robo_advisor_node
-from finos.agents.spend_agent import SPEND_TOOLS, spend_node
-from finos.agents.supervisor import merger_node, supervisor_node
-from finos.agents.tax_agent import TAX_TOOLS, tax_node
 
 
 def should_route_to(state: AgentState) -> list[str]:

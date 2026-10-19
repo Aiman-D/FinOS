@@ -27,7 +27,11 @@ def generate_rebalance_plan(user_id: str) -> str:
         if total_value == 0:
             return "Portfolio value is zero. Cannot generate rebalance plan."
 
-        return f"Current portfolio value is ₹{total_value:,.2f}. Target allocation is 60% Equity, 40% Debt based on market conditions. Recommend rebalancing towards this target."
+        return (
+            f"Current portfolio value is ₹{total_value:,.2f}. "
+            "Target allocation is 60% Equity, 40% Debt based on market conditions. "
+            "Recommend rebalancing towards this target."
+        )
     except Exception as e:
         return f"Could not calculate rebalance plan: {e}"
 

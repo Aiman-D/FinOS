@@ -12,7 +12,7 @@ from finos.tools import debt
 @tool
 def get_emis(user_id: str) -> list[dict]:
     """Fetch all active loans and upcoming EMI schedules for a user."""
-    return [l.model_dump() for l in debt.get_emis(user_id)]
+    return [loan.model_dump() for loan in debt.get_emis(user_id)]
 
 
 @tool

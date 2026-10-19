@@ -6,15 +6,14 @@ import os
 import time
 
 from dotenv import load_dotenv
-
-load_dotenv(".env.local")
-load_dotenv(".env")
-
 from sqlmodel import select
 
 from finos.db.engine import get_session
 from finos.db.models import User
 from finos.push.evaluator import evaluate_user
+
+load_dotenv(".env.local")
+load_dotenv(".env")
 
 # FAANG level scaling: Using Redis for locking/distributed execution.
 REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
@@ -45,7 +44,7 @@ def run_nightly_evals():
         users = session.exec(select(User)).all()
         for user in users:
             print(f"[Worker] Evaluating user: {user.email}")
-            evaluate_user(str(user.id))
+            evaluate_user(user.email)
     except Exception as e:
         print(f"[Worker] Error during evaluations: {e}")
     finally:

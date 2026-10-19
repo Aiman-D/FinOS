@@ -36,7 +36,7 @@ insurance_llm = get_llm().bind_tools(INSURANCE_TOOLS)
 def insurance_node(state: AgentState) -> dict:
     """LangGraph node for the Insurance Agent."""
     system_msg = SystemMessage(
-        content=("You are the FinOS Insurance Agent. Your job is to analyze term and health insurance policies. " "Use your tools to check coverage.")
+        content=("You are the FinOS Insurance Agent. Your job is to analyze term and health insurance policies. Use your tools to check coverage.")
     )
     context_msgs = []
     if state.memory_context:
