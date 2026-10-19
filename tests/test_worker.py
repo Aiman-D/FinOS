@@ -4,9 +4,11 @@ from finos.push.evaluator import evaluate_user, vercel_cron_handler
 from finos.worker import run_nightly_evals
 
 
+@patch("finos.worker.redis_client")
 @patch("finos.worker.get_session")
 @patch("finos.worker.evaluate_user")
-def test_worker_run_nightly_evals(mock_eval_user, mock_get_session):
+def test_worker_run_nightly_evals(mock_eval_user, mock_get_session, mock_redis):
+    mock_redis.set.return_value = True
     mock_user = MagicMock()
     mock_user.email = "demo@finos.ai"
 
@@ -14,6 +16,25 @@ def test_worker_run_nightly_evals(mock_eval_user, mock_get_session):
     mock_session.exec.return_value.all.return_value = [mock_user]
     mock_get_session.return_value = iter([mock_session])
 
+    run_nightly_evals()
+    mock_eval_user.assert_called_once_with("demo@finos.ai")
+    mock_redis.delete.assert_called_once_with("finos_nightly_eval_lock")
+
+
+@patch("finos.worker.redis_client")
+@patch("finos.worker.get_session")
+@patch("finos.worker.evaluate_user")
+def test_worker_run_nightly_evals_redis_error_fallback(mock_eval_user, mock_get_session, mock_redis):
+    # Simulate redis connection error
+    mock_redis.set.side_effect = ConnectionError("Connection refused")
+    mock_user = MagicMock()
+    mock_user.email = "demo@finos.ai"
+
+    mock_session = MagicMock()
+    mock_session.exec.return_value.all.return_value = [mock_user]
+    mock_get_session.return_value = iter([mock_session])
+
+    # Should not crash, should fall back to running standalone
     run_nightly_evals()
     mock_eval_user.assert_called_once_with("demo@finos.ai")
 

@@ -32,11 +32,16 @@ def run_nightly_evals():
     """Iterate over users and run evaluator securely without blocking API."""
     print("[Worker] Starting distributed nightly evaluations...")
     # Basic distributed lock to prevent multiple workers running this
+    has_lock = False
     if redis_client:
-        lock = redis_client.set("finos_nightly_eval_lock", "locked", nx=True, ex=3600)
-        if not lock:
-            print("[Worker] Another node is running evaluations. Skipping.")
-            return
+        try:
+            lock = redis_client.set("finos_nightly_eval_lock", "locked", nx=True, ex=3600)
+            if not lock:
+                print("[Worker] Another node is running evaluations. Skipping.")
+                return
+            has_lock = True
+        except Exception as e:
+            print(f"[Worker] Redis locking unavailable: {e}. Running standalone.")
 
     try:
         session_gen = get_session()
@@ -48,8 +53,11 @@ def run_nightly_evals():
     except Exception as e:
         print(f"[Worker] Error during evaluations: {e}")
     finally:
-        if redis_client:
-            redis_client.delete("finos_nightly_eval_lock")
+        if redis_client and has_lock:
+            try:
+                redis_client.delete("finos_nightly_eval_lock")
+            except Exception:
+                pass
 
     print("[Worker] Nightly evaluations completed.")
 
