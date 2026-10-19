@@ -1,3 +1,4 @@
+import * as path from "path";
 import * as cdk from "aws-cdk-lib";
 import { Duration, RemovalPolicy, Stack } from "aws-cdk-lib";
 import type { StackProps } from "aws-cdk-lib";
@@ -200,7 +201,7 @@ export class FinosFoundationStack extends Stack {
 
     const agentRunner = new lambda.Function(this, "AgentRunnerFunction", {
       architecture: lambda.Architecture.ARM_64,
-      code: lambda.Code.fromAsset("src/lambda/agent-runner"),
+      code: lambda.Code.fromAsset(path.join(__dirname, "../lambda/agent-runner")),
       description: "Foundation Lambda entrypoint for scheduled and threshold-triggered FinOS agent runs.",
       environment: {
         AUDIT_BUCKET_NAME: auditBucket.bucketName,

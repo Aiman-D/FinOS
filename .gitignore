@@ -1,13 +1,48 @@
+# Dependencies & Environments
 node_modules/
-cdk.out/
+frontend/node_modules/
+.venv/
+env/
+venv/
+
+# Build & Bundler outputs
 dist/
+build/
+*.egg-info/
+.eggs/
+
+# Python Cache & Bytecode
 __pycache__/
 *.py[cod]
-.venv/
-*.js
-*.d.ts
-!.eslintrc.js
-.DS_Store
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+coverage.xml
+
+# Databases & Vector Stores
+*.db
+*.sqlite
+*.sqlite3
+finos.db
+data/chroma_db/
+
+# Logs & Diagnostic Files
+*.log
+logs/
+error_log.txt
+
+# AWS CDK
+cdk.out/
+infra/cdk/cdk.out/
+
+# Environment Variables & Secrets
 .env
 .env.*
-coverage/
+!.env.example
+
+# OS generated
+.DS_Store
+Thumbs.db

@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+env/
+venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node
+node_modules/
+frontend/node_modules/
+dist/
+frontend/dist/
+
+# Git & OS
+.git/
+.github/
+.DS_Store
+
+# Logs & temp files
+*.log
+logs/
+error_log.txt
+
+# Databases & local stores
+*.db
+*.sqlite
+finos.db
+data/chroma_db/
+
+# Infrastructure
+infra/
+cdk.out/

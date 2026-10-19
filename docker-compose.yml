@@ -1,4 +1,4 @@
-version: '3.8'
+name: finos
 
 services:
   backend:
@@ -10,7 +10,9 @@ services:
     environment:
       - DATABASE_URL=postgresql://user:password@postgres:5432/finos
       - GROQ_API_KEY=${GROQ_API_KEY:-mock}
+      - FINOS_DEMO_MODE=${FINOS_DEMO_MODE:-true}
       - REDIS_URL=redis://redis:6379/0
+      - PYTHONPATH=/app/src
     depends_on:
       postgres:
         condition: service_healthy
@@ -27,7 +29,9 @@ services:
     environment:
       - DATABASE_URL=postgresql://user:password@postgres:5432/finos
       - GROQ_API_KEY=${GROQ_API_KEY:-mock}
+      - FINOS_DEMO_MODE=${FINOS_DEMO_MODE:-true}
       - REDIS_URL=redis://redis:6379/0
+      - PYTHONPATH=/app/src
     depends_on:
       postgres:
         condition: service_healthy
@@ -41,7 +45,7 @@ services:
       context: .
       dockerfile: Dockerfile.frontend
     ports:
-      - "5173:80" # Map 5173 on host to 80 in container for Nginx
+      - "5173:80"
     depends_on:
       - backend
     networks:
