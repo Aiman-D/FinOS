@@ -14,9 +14,8 @@ from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
-from pydantic import BaseModel, Field
-
 from finos.tools.db import execute_sql
+from pydantic import BaseModel, Field
 
 
 def d(val: Any) -> Decimal:

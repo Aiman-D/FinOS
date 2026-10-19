@@ -5,14 +5,14 @@ Based on your feedback, we are refining the vision to ensure the architecture re
 ## 1. The Immersive Dark Landing Page
 
 We maintain the ultra-premium dark theme of the dashboard but elevate the landing page to feel "spacey" and cutting-edge.
-*   **Vibe**: Deep black space. Subtle, slow-moving glowing nebulas or a 3D particle system (using `@react-three/fiber`) representing data points or "stars" connecting in the background. 
+*   **Vibe**: Deep black space. Subtle, slow-moving glowing nebulas or a 3D particle system (using `@react-three/fiber`) representing data points or "stars" connecting in the background.
 *   **Aesthetic**: Frosted glassmorphism over deep blacks, neon-minimalist typography. It should feel like stepping onto the bridge of a spaceship.
 *   **Copy**: "Your Wealth. Navigated." or "The Autonomous Financial Companion."
 
 ## 2. "Super Secure" Multi-Factor Auth
 
 Instead of ditching passwords entirely, we build a **Zero-Trust Auth Flow**:
-*   **Standard + Biometric**: Keep standard email/password (JWT based), but layer **WebAuthn (Passkeys)** on top as a 2FA option (FaceID/TouchID). 
+*   **Standard + Biometric**: Keep standard email/password (JWT based), but layer **WebAuthn (Passkeys)** on top as a 2FA option (FaceID/TouchID).
 *   **Session Security**: Implement absolute session timeouts, IP-anomaly detection (e.g., if you log in from Mumbai, then 5 mins later from New York, the session locks), and an audit log of login attempts. This screams "enterprise-grade security" on a resume.
 
 ## 3. The Exhaustive Agent Network
@@ -50,5 +50,5 @@ A toggle in the Preferences page called **Autopilot Level**.
 ## User Review Required
 
 > [!IMPORTANT]
-> How does this refined brainstorm look? 
+> How does this refined brainstorm look?
 > Are there any specific agents from the list of 10 you'd want to prioritize building next, or should we focus on the Dark "Spacey" Landing Page and the Direct Agent Chat first?

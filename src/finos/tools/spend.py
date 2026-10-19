@@ -3,9 +3,8 @@
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
-from pydantic import BaseModel
-
 from finos.tools.db import execute_sql
+from pydantic import BaseModel
 
 
 class Transaction(BaseModel):

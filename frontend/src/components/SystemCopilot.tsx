@@ -12,15 +12,15 @@ export const SystemCopilot: React.FC = () => {
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
     if (!input.trim()) return;
-    
+
     const newMsgs = [...messages, { role: 'user' as const, content: input }];
     setMessages(newMsgs);
     setInput('');
-    
+
     setTimeout(() => {
-      setMessages([...newMsgs, { 
-        role: 'system', 
-        content: `I've opened the settings panel for you to adjust that. Just let me know if you need anything else!` 
+      setMessages([...newMsgs, {
+        role: 'system',
+        content: `I've opened the settings panel for you to adjust that. Just let me know if you need anything else!`
       }]);
     }, 1000);
   };
@@ -28,7 +28,7 @@ export const SystemCopilot: React.FC = () => {
   return (
     <>
       {/* Floating Button */}
-      <button 
+      <button
         onClick={() => setIsOpen(true)}
         className="fixed bottom-6 right-6 w-14 h-14 bg-[#111] border border-white/20 hover:border-[#3b82f6] text-white rounded-full shadow-2xl flex items-center justify-center transition-all hover:scale-105 z-50 group"
       >
@@ -42,7 +42,7 @@ export const SystemCopilot: React.FC = () => {
       {/* Chat Window */}
       <AnimatePresence>
         {isOpen && (
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0, y: 20, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
@@ -57,13 +57,13 @@ export const SystemCopilot: React.FC = () => {
                 <X size={18} />
               </button>
             </div>
-            
+
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
               {messages.map((m, i) => (
                 <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                   <div className={`p-3 rounded-2xl text-sm max-w-[85%] ${
-                    m.role === 'user' 
-                      ? 'bg-[#3b82f6] text-white rounded-tr-sm' 
+                    m.role === 'user'
+                      ? 'bg-[#3b82f6] text-white rounded-tr-sm'
                       : 'bg-[#1a1a1a] text-secondaryText border border-white/5 rounded-tl-sm'
                   }`}>
                     {m.content}
@@ -73,7 +73,7 @@ export const SystemCopilot: React.FC = () => {
             </div>
 
             <form onSubmit={handleSend} className="p-3 border-t border-white/10 bg-[#111]">
-              <input 
+              <input
                 type="text"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}

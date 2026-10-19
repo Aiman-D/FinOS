@@ -1,5 +1,4 @@
 from fastapi.testclient import TestClient
-
 from finos.api.main import app
 from finos.db.engine import create_db_and_tables
 

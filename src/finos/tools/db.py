@@ -3,9 +3,8 @@
 import logging
 from typing import Any
 
-from sqlmodel import Session, text
-
 from finos.db.engine import engine
+from sqlmodel import Session, text
 
 logger = logging.getLogger(__name__)
 

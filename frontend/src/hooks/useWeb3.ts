@@ -15,11 +15,11 @@ export function useWeb3() {
         // Request account access
         const provider = new ethers.BrowserProvider((window as any).ethereum);
         const accounts = await provider.send('eth_requestAccounts', []);
-        
+
         if (accounts.length > 0) {
           const userAddress = accounts[0];
           setAddress(userAddress);
-          
+
           // Fetch balance
           const balanceWei = await provider.getBalance(userAddress);
           const balanceEth = ethers.formatEther(balanceWei);
@@ -52,9 +52,9 @@ export function useWeb3() {
           // Re-fetch balance here if needed
         }
       };
-      
+
       (window as any).ethereum.on('accountsChanged', handleAccountsChanged);
-      
+
       return () => {
         if ((window as any).ethereum.removeListener) {
           (window as any).ethereum.removeListener('accountsChanged', handleAccountsChanged);

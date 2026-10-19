@@ -59,9 +59,9 @@ export const WealthCity: React.FC = () => {
           <ambientLight intensity={0.5} />
           <pointLight position={[10, 10, 10]} intensity={1} />
           <spotLight position={[-10, 10, 10]} angle={0.15} penumbra={1} intensity={1} castShadow />
-          
+
           <Stars radius={100} depth={50} count={5000} factor={4} saturation={0} fade speed={1} />
-          
+
           {/* Ground */}
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
             <planeGeometry args={[50, 50]} />
@@ -78,7 +78,7 @@ export const WealthCity: React.FC = () => {
           <Building position={[-1, 0, -3]} color="#8b5cf6" height={4.0} label="Real Estate" />
           <Building position={[3, 0, 3]} color="#ef4444" height={1.2} label="Debt" />
 
-          <OrbitControls 
+          <OrbitControls
             enablePan={true}
             enableZoom={true}
             enableRotate={true}
