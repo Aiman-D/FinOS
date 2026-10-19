@@ -1,7 +1,8 @@
+from sqlmodel import select
+
 from finos.api.auth import get_password_hash
 from finos.db.engine import create_db_and_tables, get_session
 from finos.db.models import User
-from sqlmodel import select
 
 
 def seed():

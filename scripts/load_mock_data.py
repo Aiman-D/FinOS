@@ -2,9 +2,10 @@ import csv
 import os
 from datetime import datetime
 
+from sqlmodel import Session, select
+
 from finos.db.engine import create_db_and_tables, engine
 from finos.db.models import Goal, Holding, Loan, Transaction
-from sqlmodel import Session, select
 
 
 def load_data():

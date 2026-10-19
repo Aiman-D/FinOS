@@ -16,8 +16,9 @@ from dataclasses import dataclass, field
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Literal
 
-from finos.tools.db import execute_sql
 from pydantic import BaseModel, Field
+
+from finos.tools.db import execute_sql
 
 
 def d(val: Any) -> Decimal:

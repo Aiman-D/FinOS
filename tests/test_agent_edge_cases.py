@@ -2,10 +2,11 @@
 
 from unittest.mock import MagicMock, patch
 
+from langchain_core.messages import HumanMessage
+
 from finos.agents.base import AgentState
 from finos.agents.debt_agent import debt_node
 from finos.agents.goal_agent import goal_node
-from langchain_core.messages import HumanMessage
 
 
 def test_debt_agent_loan_simulation():

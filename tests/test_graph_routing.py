@@ -1,6 +1,7 @@
+from langchain_core.messages import HumanMessage
+
 from finos.agents.base import AgentState
 from finos.agents.supervisor import supervisor_node
-from langchain_core.messages import HumanMessage
 
 
 def test_supervisor_routing_portfolio(monkeypatch):

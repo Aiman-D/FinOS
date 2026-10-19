@@ -3,6 +3,9 @@
 from datetime import date
 from decimal import Decimal
 
+from hypothesis import given
+from hypothesis import strategies as st
+
 from finos.tools.debt import (
     prepay_vs_invest_tradeoff,
     simulate_loan,
@@ -20,8 +23,6 @@ from finos.tools.tax import (
     compute_stcg,
     regime_compare,
 )
-from hypothesis import given
-from hypothesis import strategies as st
 
 # ==============================================================================
 # TAX TOOLKIT TESTS
