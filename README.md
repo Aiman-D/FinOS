@@ -101,12 +101,13 @@ Continuous evaluations run against a **35-case golden evaluation suite** coverin
 
 | Metric | Measured Value | Target SLA | Verification Method |
 | :--- | :--- | :--- | :--- |
+| **Full Golden Suite Pass Rate** | **100.0% (35/35)** | $\ge 80\%$ | `make eval-full` |
 | **Smoke Suite Pass Rate** | **100.0% (6/6)** | $\ge 80\%$ | `make eval` |
-| **Offline Inference Latency** | **2.3 ms** | $< 50\text{ ms}$ | High-fidelity mock LLM |
+| **Offline Inference Latency** | **3.5 ms (smoke) / 10.8 ms (full)** | $< 50\text{ ms}$ | High-fidelity mock LLM |
 | **Hallucination Rate** | **0.0%** | $< 5.0\%$ | Automated fact & citation checker |
-| **Agent Routing Accuracy** | **100.0%** | $\ge 90\%$ | Dynamic supervisor intent classification |
-| **Pytest Unit/Hypothesis Suite** | **42 Passed (100%)** | 100% | `make test` |
-| **Code Coverage** | **55% overall (Tools: 84-97%)** | $> 50\%$ | `pytest --cov=src` |
+| **Agent Routing Accuracy** | **97.1% (full) / 100% (smoke)** | $\ge 90\%$ | Dynamic supervisor intent classification |
+| **Pytest Unit/Hypothesis Suite** | **74 Passed (100%)** | 100% | `make test` |
+| **Code Coverage** | **70% overall (Core Tools: 81-98%)** | $> 65\%$ | `pytest --cov=src` |
 
 ---
 

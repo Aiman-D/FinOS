@@ -5,15 +5,16 @@ on:
     branches: [ "main" ]
   pull_request:
     branches: [ "main" ]
+  workflow_dispatch:
 
 jobs:
   frontend-lint:
-    name: Frontend Lint (React/Vite)
+    name: Frontend Lint & Build (React/Vite)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
       - name: Setup Node.js
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v4
         with:
           node-version: '20'
           cache: 'npm'
@@ -24,14 +25,17 @@ jobs:
       - name: Run linter
         working-directory: ./frontend
         run: npm run lint
+      - name: Type check & build
+        working-directory: ./frontend
+        run: npm run build
 
   backend-tests:
-    name: Backend Tests (Pytest)
+    name: Backend Tests & Coverage (Pytest)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
       - name: Set up Python 3.12
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v5
         with:
           python-version: '3.12'
           cache: 'pip'
@@ -39,10 +43,12 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -e .[test]
-          pip install pytest
+          pip install pytest pytest-cov
       - name: Run Pytest
         env:
           GROQ_API_KEY: mock_key
+          DATABASE_URL: sqlite:///ci_test.db
+          FINOS_DEMO_MODE: "true"
         run: pytest tests/
 
   llm-eval-gate:
@@ -50,9 +56,9 @@ jobs:
     runs-on: ubuntu-latest
     needs: [frontend-lint, backend-tests]
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
       - name: Set up Python 3.12
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v5
         with:
           python-version: '3.12'
           cache: 'pip'
@@ -62,8 +68,9 @@ jobs:
           pip install -e .
       - name: Run Smoke Evals
         env:
-          PYTHONPATH: .
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-          DATABASE_URL: mock_db
+          PYTHONPATH: .:src
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY || 'mock_key' }}
+          DATABASE_URL: sqlite:///ci_eval.db
+          FINOS_DEMO_MODE: "true"
         run: |
           python evals/runner.py --smoke

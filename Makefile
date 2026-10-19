@@ -46,7 +46,10 @@ seed:
 	PYTHONPATH=.:src $(BIN)/python scripts/load_mock_data.py
 
 eval:
-	PYTHONPATH=.:src $(BIN)/python evals/runner.py --smoke
+	PYTHONPATH=.:src FINOS_DEMO_MODE=true $(BIN)/python evals/runner.py --smoke
+
+eval-full:
+	PYTHONPATH=.:src FINOS_DEMO_MODE=true $(BIN)/python evals/runner.py --full
 
 demo: seed
 	@echo "Starting FinOS in offline demo mode (no API key required)..."
