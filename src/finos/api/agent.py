@@ -37,10 +37,15 @@ async def run_agent(request: AgentRunRequest, current_user: Annotated[str, Depen
     if request.target_agent and request.target_agent != "supervisor":
         messages.append(
             SystemMessage(
-                content=f"SYSTEM DIRECTIVE: The user explicitly selected the '{request.target_agent}' agent. You MUST route this query to {request.target_agent} directly."
+                content=(
+                    f"SYSTEM DIRECTIVE: The user explicitly selected the '{request.target_agent}' agent. "
+                    f"You MUST route this query to {request.target_agent} directly."
+                )
             )
         )
     messages.append(HumanMessage(content=request.query))
+
+    from finos.api.metrics import metrics
 
     state = {
         "user_id": current_user,
@@ -53,26 +58,44 @@ async def run_agent(request: AgentRunRequest, current_user: Annotated[str, Depen
     async def event_generator():
         try:
             agents_fired = set()
+            tokens_streamed = 0
+
             async for event in graph.astream_events(state, version="v1"):
                 kind = event["event"]
                 name = event["name"]
 
-                if kind == "on_chain_start" and name.endswith("_agent"):
+                if kind == "on_chain_start" and (name.endswith("_agent") or name in ("supervisor", "output_merger")):
                     if name != "supervisor":
                         agents_fired.add(name)
+                        metrics.record_agent_invocation(name)
+                    yield f"data: {json.dumps({'type': 'agent_started', 'agent': name})}\n\n"
+
+                elif kind == "on_chain_end" and (name.endswith("_agent") or name in ("supervisor", "output_merger")):
+                    yield f"data: {json.dumps({'type': 'agent_completed', 'agent': name})}\n\n"
+
+                elif kind == "on_chat_model_stream":
+                    chunk = event["data"].get("chunk")
+                    if chunk and hasattr(chunk, "content") and chunk.content:
+                        content_str = str(chunk.content)
+                        # Suppress supervisor routing JSON string chunks from leaking to end user
+                        if not content_str.strip().startswith('{"route_to"'):
+                            tokens_streamed += 1
+                            yield f"data: {json.dumps({'type': 'token', 'content': content_str}, ensure_ascii=False)}\n\n"
 
                 elif kind == "on_chain_end" and name == "LangGraph":
-                    output = event["data"].get("output", {})
-                    last_msg = None
-                    if isinstance(output, dict):
-                        for key, val in output.items():
-                            if isinstance(val, dict) and "messages" in val and len(val["messages"]) > 0:
-                                last_msg = val["messages"][-1]
-                            elif key == "messages" and isinstance(val, list) and len(val) > 0:
-                                last_msg = val[-1]
+                    # Fallback for models or mock graphs that do not emit stream tokens
+                    if tokens_streamed == 0:
+                        output = event["data"].get("output", {})
+                        last_msg = None
+                        if isinstance(output, dict):
+                            for key, val in output.items():
+                                if isinstance(val, dict) and "messages" in val and len(val["messages"]) > 0:
+                                    last_msg = val["messages"][-1]
+                                elif key == "messages" and isinstance(val, list) and len(val) > 0:
+                                    last_msg = val[-1]
 
-                    if last_msg and getattr(last_msg, "name", None) != "supervisor_routing" and last_msg.content:
-                        yield f"data: {json.dumps({'type': 'token', 'content': str(last_msg.content)})}\n\n"
+                        if last_msg and getattr(last_msg, "name", None) != "supervisor_routing" and last_msg.content:
+                            yield f"data: {json.dumps({'type': 'token', 'content': str(last_msg.content)}, ensure_ascii=False)}\n\n"
 
             yield f"data: {json.dumps({'type': 'done', 'agents_fired': list(agents_fired)})}\n\n"
 
@@ -82,7 +105,7 @@ async def run_agent(request: AgentRunRequest, current_user: Annotated[str, Depen
                 fallback_msg = (
                     "I encountered a minor internal error while trying to retrieve that data. Could you please try asking in a slightly different way?"
                 )
-                yield f"data: {json.dumps({'type': 'token', 'content': fallback_msg})}\n\n"
+                yield f"data: {json.dumps({'type': 'token', 'content': fallback_msg}, ensure_ascii=False)}\n\n"
                 yield f"data: {json.dumps({'type': 'done', 'agents_fired': list(agents_fired)})}\n\n"
             else:
                 yield f"data: {json.dumps({'type': 'error', 'content': error_message})}\n\n"
