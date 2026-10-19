@@ -8,7 +8,10 @@ export const Evals: React.FC = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch(`${API_BASE}/evals/results`)
+    const token = localStorage.getItem('token');
+    fetch(`${API_BASE}/evals/results`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    })
       .then(res => res.json())
       .then(d => {
         setData(d);

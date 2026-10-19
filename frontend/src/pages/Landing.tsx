@@ -2,6 +2,7 @@ import React, { useRef } from 'react';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, ShieldCheck, Zap, Brain, LineChart, Lock } from 'lucide-react';
+import { DisclaimerBanner } from '../components/DisclaimerBanner';
 
 
 export const Landing: React.FC = () => {
@@ -28,30 +29,31 @@ export const Landing: React.FC = () => {
   return (
     <div ref={containerRef} className="relative min-h-screen bg-[#050505] overflow-x-hidden text-white selection:bg-white/20">
 
-
-
-      {/* Navbar */}
-      <nav className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-8 py-6 max-w-7xl mx-auto backdrop-blur-md border-b border-white/5 bg-black/20">
-        <div className="flex items-center gap-3">
-          <div className="flex gap-1 items-center">
-            <div className="w-2 h-6 bg-white transform -skew-x-12" />
-            <div className="w-2 h-6 bg-white/50 transform -skew-x-12" />
+      {/* Top Disclaimer & Navbar */}
+      <header className="fixed top-0 left-0 right-0 z-50">
+        <DisclaimerBanner />
+        <nav className="flex items-center justify-between px-8 py-5 max-w-7xl mx-auto backdrop-blur-md border-b border-white/5 bg-black/40">
+          <div className="flex items-center gap-3">
+            <div className="flex gap-1 items-center">
+              <div className="w-2 h-6 bg-white transform -skew-x-12" />
+              <div className="w-2 h-6 bg-white/50 transform -skew-x-12" />
+            </div>
+            <span className="font-bold text-xl tracking-tight">FinOS</span>
           </div>
-          <span className="font-bold text-xl tracking-tight">FinOS</span>
-        </div>
-        <div className="hidden md:flex items-center gap-8 text-sm font-medium text-gray-300">
-          <a href="#features" className="hover:text-white transition-colors">Features</a>
-          <a href="#agents" className="hover:text-white transition-colors">Agents</a>
-          <a href="#methodology" className="hover:text-white transition-colors">Methodology</a>
-          <a href="#security" className="hover:text-white transition-colors">Security</a>
-        </div>
-        <button
-          onClick={() => navigate('/login')}
-          className="px-6 py-2.5 text-sm font-medium bg-white text-black hover:bg-gray-200 rounded-full transition-all"
-        >
-          Access
-        </button>
-      </nav>
+          <div className="hidden md:flex items-center gap-8 text-sm font-medium text-gray-300">
+            <a href="#features" className="hover:text-white transition-colors">Features</a>
+            <a href="#agents" className="hover:text-white transition-colors">Agents</a>
+            <a href="#methodology" className="hover:text-white transition-colors">Methodology</a>
+            <a href="#security" className="hover:text-white transition-colors">Security</a>
+          </div>
+          <button
+            onClick={() => navigate('/login')}
+            className="px-6 py-2.5 text-sm font-medium bg-white text-black hover:bg-gray-200 rounded-full transition-all"
+          >
+            Access
+          </button>
+        </nav>
+      </header>
 
       {/* Hero Section */}
       <motion.main

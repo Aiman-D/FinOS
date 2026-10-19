@@ -7,6 +7,7 @@ import { Preferences } from './pages/Preferences';
 import { Evals } from './pages/Evals';
 
 import { ToastContainer } from './components/Toast';
+import { DisclaimerBanner } from './components/DisclaimerBanner';
 
 import { Navigate } from 'react-router-dom';
 
@@ -63,8 +64,11 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => {
           </div>
         </div>
       </nav>
-      <main className="flex-1 overflow-hidden relative">
-        {children}
+      <main className="flex-1 overflow-hidden relative flex flex-col">
+        <DisclaimerBanner />
+        <div className="flex-1 overflow-auto relative">
+          {children}
+        </div>
       </main>
     </div>
   );

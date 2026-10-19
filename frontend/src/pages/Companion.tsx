@@ -62,7 +62,7 @@ function useSSE() {
                       return newMsgs;
                     });
                   }
-                } catch (e) {
+                } catch {
                   // ignore parse error on incomplete chunks
                 }
               }

@@ -87,9 +87,13 @@ export const Preferences: React.FC = () => {
           <div className="flex gap-4">
             <button
               onClick={async () => {
+                const token = localStorage.getItem('token');
                 await fetch(`${API_BASE}/push/trigger-anomaly`, {
                   method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
+                  headers: {
+                    'Content-Type': 'application/json',
+                    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                  },
                   body: JSON.stringify({ user_id: 'dev_user', anomaly_type: 'spend' })
                 });
                 alert('Spend Anomaly Triggered! Check your terminal for the mock WhatsApp/Email log.');
@@ -100,9 +104,13 @@ export const Preferences: React.FC = () => {
             </button>
             <button
               onClick={async () => {
+                const token = localStorage.getItem('token');
                 await fetch(`${API_BASE}/push/trigger-anomaly`, {
                   method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
+                  headers: {
+                    'Content-Type': 'application/json',
+                    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                  },
                   body: JSON.stringify({ user_id: 'dev_user', anomaly_type: 'portfolio' })
                 });
                 alert('Portfolio Anomaly Triggered! Check your terminal for the mock WhatsApp/Email log.');

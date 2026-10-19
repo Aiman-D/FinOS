@@ -134,7 +134,7 @@ export const Data: React.FC = () => {
       } else {
         setImportResult({ created: 0, errors: [data.detail || 'Import failed'] });
       }
-    } catch (e) {
+    } catch {
       setImportResult({ created: 0, errors: ['Network error. Is the backend running?'] });
     } finally {
       setImporting(false);

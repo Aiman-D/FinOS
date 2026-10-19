@@ -142,7 +142,7 @@ export const AgentConsole: React.FC = () => {
                   fullAnswer += "\n[Error: " + data.content + "]";
                   setMessages(prev => prev.map(m => m.id === agentMessage.id ? { ...m, content: fullAnswer } : m));
                 }
-              } catch (e) {
+              } catch {
                 // Ignore incomplete JSON if it somehow still happens, but buffer should prevent it
               }
             }
