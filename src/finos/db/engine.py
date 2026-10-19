@@ -4,19 +4,21 @@ import os
 
 from sqlmodel import Session, SQLModel, create_engine, text
 
-database_url = os.getenv("DATABASE_URL")
+database_url = os.getenv("DATABASE_URL", "").strip()
 
-if database_url:
-    # Use Postgres
+sqlite_file_name = "finos.db"
+sqlite_url = f"sqlite:///{sqlite_file_name}"
+connect_args = {"check_same_thread": False}
+
+if database_url and "://" in database_url and not database_url.startswith("mock"):
     # SQLAlchemy requires postgresql:// instead of postgres://
     if database_url.startswith("postgres://"):
         database_url = database_url.replace("postgres://", "postgresql://", 1)
-    engine = create_engine(database_url)
+    try:
+        engine = create_engine(database_url)
+    except Exception:
+        engine = create_engine(sqlite_url, connect_args=connect_args)
 else:
-    # Fallback to local SQLite
-    sqlite_file_name = "finos.db"
-    sqlite_url = f"sqlite:///{sqlite_file_name}"
-    connect_args = {"check_same_thread": False}
     engine = create_engine(sqlite_url, connect_args=connect_args)
 
 

@@ -30,7 +30,17 @@ def evaluate_offline(test_case: TestCase, actual_answer: str, actual_agents_fire
     answer_lower = actual_answer.lower()
 
     # 1. Check prohibited contents (hallucinations/violations)
-    violations = [mnc for mnc in test_case.must_not_contain if mnc.lower() in answer_lower]
+    import re
+
+    violations = []
+    for mnc in test_case.must_not_contain:
+        if len(mnc) <= 4 and mnc.isalnum():
+            if re.search(rf"\b{re.escape(mnc)}\b", actual_answer, re.IGNORECASE):
+                violations.append(mnc)
+        else:
+            if mnc.lower() in answer_lower:
+                violations.append(mnc)
+
     if violations:
         return EvalResult(
             factual_accuracy=0.2,

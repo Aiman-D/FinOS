@@ -115,6 +115,11 @@ _docs_ingested = False
 
 def _get_embeddings() -> Any:
     """Initialize HuggingFace embeddings or return a deterministic fallback."""
+    if os.getenv("FINOS_DEMO_MODE", "").lower() in ("true", "1", "yes") or os.getenv("CI"):
+        from langchain_core.embeddings import FakeEmbeddings
+
+        return FakeEmbeddings(size=384)
+
     try:
         from langchain_huggingface import HuggingFaceEmbeddings
 

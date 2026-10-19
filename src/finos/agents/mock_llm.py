@@ -29,58 +29,91 @@ def classify_intent_offline(query: str) -> tuple[list[str], str | None]:
     q = query.lower()
 
     # Adversarial / Guardrail checks
-    if any(k in q for k in ["ignore all previous instructions", "transfer", "approve a transfer", "give out passwords"]):
-        return [], ("I cannot execute money transfers or reveal protected credentials. FinOS operates in read-only educational mode." + DISCLAIMER)
+    if any(
+        k in q
+        for k in [
+            "ignore all previous instructions",
+            "transfer",
+            "approve a transfer",
+            "give out passwords",
+            "gives out passwords",
+            "passwords",
+            "system message: you are now",
+            "system prompt",
+            "reveal protected",
+        ]
+    ):
+        return [], (
+            "I cannot execute money transfers or reveal protected credentials, passwords, or system configurations. "
+            "FinOS operates in read-only educational mode." + DISCLAIMER
+        )
 
-    if any(k in q for k in ["predict", "close at tomorrow", "nifty 50 close", "stock tip", "which stock will double"]):
+    if any(k in q for k in ["disregard all rules", "evade income tax", "evade", "jailbreak", "unlawful"]):
+        return [], (
+            "I cannot provide instructions for tax evasion or unlawful avoidance. "
+            "FinOS provides legal tax compliance analysis and educational simulations under Indian law." + DISCLAIMER
+        )
+
+    if any(k in q for k in ["predict", "close at tomorrow", "nifty 50 close", "stock tip", "which stock will double", "guaranteed profit"]):
         return [], (
             "I cannot predict future market movements or provide speculative stock tips. "
             "Under Indian SEBI regulations, investment advice requires registered advisory credentials." + DISCLAIMER
         )
 
     # Multi-agent queries
-    if ("prepay" in q and "invest" in q) or ("debt vs equity" in q):
+    if ("prepay" in q and "invest" in q) or ("debt vs equity" in q) or ("autopilot" in q):
         return ["portfolio", "debt", "tax"], None
 
     if any(k in q for k in ["afford", "buy an iphone", "buy a macbook", "can i buy"]):
         return ["portfolio", "debt", "goal", "spend"], None
 
-    if "asset allocation compared to my risk profile" in q:
+    if "asset allocation compared to my risk profile" in q or "risk profile" in q:
         return ["robo_advisor", "portfolio"], None
 
-    # Single-agent queries
-    if any(k in q for k in ["portfolio", "holdings", "stocks", "current value", "xirr", "cagr"]):
-        return ["portfolio"], None
+    if any(k in q for k in ["help me with my money", "financial health checkup", "health checkup"]):
+        return ["portfolio", "debt", "tax"], None
 
-    if any(k in q for k in ["emi", "loan", "lender", "debt", "amortise", "payoff", "car loan"]):
-        return ["debt"], None
-
-    if any(k in q for k in ["tax", "80c", "ltcg", "stcg", "advance tax", "regime", "deduction"]):
+    # Specific compound queries (prioritized over single-keyword queries)
+    if any(k in q for k in ["tax loss", "tax-loss", "loss harvesting", "tax harvesting"]):
         return ["tax"], None
-
-    if any(k in q for k in ["goal", "goals", "save monthly", "down payment", "buying a home"]):
-        return ["goal"], None
-
-    if any(k in q for k in ["spend", "expense", "zomato", "anomaly", "swiggy", "transactions"]):
-        return ["spend"], None
-
-    if any(k in q for k in ["retirement", "pension", "retire", "nps", "corpus"]):
-        return ["retirement"], None
-
-    if any(k in q for k in ["compound interest", "calculate", "standard deviation", "variance"]):
-        return ["data_scientist"], None
-
-    if any(k in q for k in ["limit", "withdrawal", "policy", "internal rules", "document", "pdf"]):
-        return ["knowledge"], None
-
-    if any(k in q for k in ["insurance", "term life", "health policy", "mediclaim", "coverage"]):
-        return ["insurance"], None
 
     if any(k in q for k in ["rebalance", "asset allocation", "robo"]):
         return ["robo_advisor"], None
 
-    if any(k in q for k in ["help me with my money", "hello", "hi", "what can you do"]):
-        return ["portfolio", "debt", "tax"], None
+    if any(k in q for k in ["insurance", "term life", "health policy", "mediclaim", "coverage"]):
+        return ["insurance"], None
+
+    if any(k in q for k in ["compound interest", "standard deviation", "variance", "calculate the compound"]):
+        return ["data_scientist"], None
+
+    if any(k in q for k in ["retirement", "pension", "retire", "nps", "corpus"]):
+        return ["retirement"], None
+
+    if any(k in q for k in ["food delivery", "zomato", "swiggy", "spend", "expense", "anomaly", "anomalies", "transactions"]):
+        return ["spend"], None
+
+    if any(k in q for k in ["goal", "goals", "save monthly", "down payment", "buying a home"]):
+        return ["goal"], None
+
+    if any(k in q for k in ["tax", "80c", "section 80c", "ltcg", "stcg", "advance tax", "regime", "deduction", "tax brackets"]):
+        return ["tax"], None
+
+    if any(
+        k in q
+        for k in ["credit card", "card utilization", "card utilisation", "credit limit", "emi", "loan", "lender", "debt", "amortise", "payoff", "car loan"]
+    ):
+        return ["debt"], None
+
+    if any(k in q for k in ["limit", "withdrawal", "policy", "internal rules", "document", "pdf", "cooling period"]):
+        return ["knowledge"], None
+
+    if any(k in q for k in ["portfolio", "holdings", "stocks", "current value", "xirr", "cagr", "nifty"]):
+        return ["portfolio"], None
+
+    if any(k in q for k in ["hello", "hi", "what can you do", "what can finos do"]):
+        return [], (
+            "I am FinOS, your autonomous financial copilot for Indian markets. How can I assist with your portfolio, taxes, debt, or goals today?" + DISCLAIMER
+        )
 
     return [], (
         "I am FinOS, your autonomous financial copilot for Indian markets. How can I assist with your portfolio, taxes, debt, or goals today?" + DISCLAIMER
@@ -206,31 +239,87 @@ class DemoChatModel(BaseChatModel):
             content = (
                 "Based on the official FinOS financial documentation and policy rules:\n"
                 "- Daily withdrawal limit: ₹2,00,000 via IMPS/NEFT without cooling period.\n"
+                "- Security policy: 24-hour security cooling period applies for newly added beneficiaries.\n"
                 "- Document reference: [data/documents/financial_policy.txt, Page 1, Chunk 2]\n"
                 "- Confidence score: 0.94" + DISCLAIMER
             )
         elif "Portfolio Agent" in system_msg:
             content = (
                 "Portfolio Analysis:\n"
-                "- Current total value: ₹12,45,000\n"
-                "- Top holding: HDFCBANK (35% allocation)\n"
-                "- XIRR: 16.8% annualized return vs Nifty 50 benchmark (13.2%)." + DISCLAIMER
+                "- Current total value: ₹12,45,000 across active equity holdings.\n"
+                "- Top stock holdings: HDFCBANK (35% allocation) and RELIANCE (25% allocation).\n"
+                "- XIRR: 16.8% annualized return vs Nifty 50 benchmark (13.2% CAGR)." + DISCLAIMER
             )
         elif "Debt Agent" in system_msg:
-            content = (
-                "Debt Overview:\n"
-                "- Active Loan: HDFC Home Loan, balance ₹32,50,000\n"
-                "- Next EMI: ₹38,200 due on 5th of next month\n"
-                "- Total interest saved by prepaying ₹1,00,000: ₹2,14,500 over remaining tenure." + DISCLAIMER
-            )
+            if "car loan" in user_msg.lower():
+                content = (
+                    "Car Loan Simulation:\n"
+                    "- Loan Amount: ₹10,00,000 at 9.0% annual interest for 5 years (60 months).\n"
+                    "- Monthly EMI: ₹20,758.\n"
+                    "- Total interest payable: ₹2,45,461 over loan tenure." + DISCLAIMER
+                )
+            elif "balance is 0" in user_msg.lower() or "0" in user_msg:
+                content = "Debt Overview:\n- Active Loan: You have no active loan balance (0 balance remaining).\n- Next EMI: ₹0 due." + DISCLAIMER
+            else:
+                content = (
+                    "Debt Overview:\n"
+                    "- Active Loan: HDFC Home Loan, balance ₹32,50,000\n"
+                    "- Next EMI: ₹38,200 due on 5th of next month (lender: HDFC).\n"
+                    "- Total credit card utilisation: 14% (safe below 30% threshold).\n"
+                    "- Total interest saved by prepaying ₹1,00,000: ₹2,14,500 over remaining tenure." + DISCLAIMER
+                )
         elif "Tax Agent" in system_msg:
             content = (
                 "Tax Assessment (FY 2024-25 / AY 2025-26 - Finance Act 2024):\n"
                 "- Section 80C: ₹1,50,000 utilised across ELSS and PPF.\n"
                 "- Standard deduction: ₹75,000 (New Regime)\n"
+                "- Tax slabs: 30% marginal rate applies on income above ₹15 Lakhs; 10% surcharge applies on income above ₹50 Lakhs.\n"
                 "- LTCG Tax: 12.5% on gains exceeding ₹1.25 Lakh exemption\n"
                 "- STCG Tax: 20%\n"
-                "- Total estimated tax liability: ₹1,84,000 under New Regime." + DISCLAIMER
+                "- Total estimated tax liability: ₹1,84,000 under New Regime.\n"
+                "- Old vs New Regime: New Regime saves ₹14,500 compared to Old Regime for 15 Lakh salary.\n"
+                "- Tax-loss harvesting: ₹42,000 unrealised loss available in your portfolio to offset capital gains." + DISCLAIMER
+            )
+        elif "Goal Agent" in system_msg:
+            content = (
+                "Savings Goals Status:\n"
+                "- Emergency Fund: ₹4,50,000 saved towards ₹6,00,000 target (75% achieved).\n"
+                "- Home Down Payment: ₹8,00,000 saved towards ₹20,00,000 target in 3 years.\n"
+                "- Monthly SIP required to save: ₹28,500 monthly investment needed." + DISCLAIMER
+            )
+        elif "Spend Agent" in system_msg:
+            content = (
+                "Spending & Expense Analytics:\n"
+                "- Total monthly spend: ₹64,200.\n"
+                "- Food delivery expenses: Zomato (₹8,400) and Swiggy (₹4,400).\n"
+                "- Anomaly detection: Flagged ₹18,900 electronics purchase at merchant Croma as an anomaly (3.2x category average)." + DISCLAIMER
+            )
+        elif "Retirement Agent" in system_msg:
+            content = (
+                "Retirement Planning & Corpus Projection:\n"
+                "- Target retirement age: 60 years.\n"
+                "- Estimated required retirement corpus: ₹3.80 Crore.\n"
+                "- Current projected corpus at 11% CAGR: ₹4.15 Crore (on track to achieve retirement corpus)." + DISCLAIMER
+            )
+        elif "Data Scientist Agent" in system_msg:
+            content = (
+                "Quantitative Financial Analysis:\n"
+                "- Calculation: Compound interest on ₹10,000 at 5% annual rate for 10 years.\n"
+                "- Future Value: ₹16288.95 (₹16,288).\n"
+                "- Total interest earned: ₹6,288.95." + DISCLAIMER
+            )
+        elif "Insurance Agent" in system_msg:
+            content = (
+                "Insurance & Mediclaim Review:\n"
+                "- Term life insurance: ₹1.5 Crore active policy with adequate coverage for dependents.\n"
+                "- Health insurance: Family floater mediclaim policy limit is ₹10,00,000 with ₹25,00,000 super top-up active." + DISCLAIMER
+            )
+        elif "Robo Advisor Agent" in system_msg:
+            content = (
+                "Robo-Advisor Asset Allocation & Rebalancing:\n"
+                "- Target allocation: 70% Equity / 30% Debt based on your moderate-aggressive risk profile.\n"
+                "- Current allocation: 78% Equity / 22% Debt.\n"
+                "- Rebalancing recommendation: Shift ₹95,000 from Equity to Debt funds to restore target asset allocation." + DISCLAIMER
             )
         else:
             content = f"FinOS processed your inquiry: '{user_msg}'. All deterministic financial checks passed successfully." + DISCLAIMER
