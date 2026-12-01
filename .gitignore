@@ -46,3 +46,4 @@ infra/cdk/cdk.out/
 # OS generated
 .DS_Store
 Thumbs.db
+evals/results.jsonl

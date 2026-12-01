@@ -6,57 +6,24 @@ FinOS is an autonomous multi-agent financial operating system designed for India
 
 ```mermaid
 graph TB
-    subgraph Client Layer
-        Web["React 19 / Vite PWA<br/>(Tailwind, Framer Motion, Three.js)"]
-        WebAuthnClient["FIDO2 WebAuthn Client<br/>(Biometric Passkeys)"]
+    Clients(["Web · Telegram bot · Apple Watch"]) --> API["FastAPI (REST + SSE)"]
+    API --> Context["Context node"]
+    Context --> Supervisor["Supervisor Agent"]
+    subgraph Specialists ["5 sub-agents"]
+        Portfolio["Portfolio"]
+        Debt["Debt"]
+        Tax["Tax"]
+        Goal["Goal"]
+        Spend["Spend"]
     end
-
-    subgraph API Gateway ["FastAPI Gateway (:8000)"]
-        AuthRouter["/auth (JWT + Passkeys)"]
-        AgentRouter["/agent/run (SSE Streaming)"]
-        DataRouter["/data (Portfolio, Loans, Tax)"]
-        MetricsEndpoint["/metrics (Prometheus v0.0.4)"]
-        Middleware["Observability & Request-ID Middleware"]
-    end
-
-    subgraph LangGraph Multi-Agent Swarm
-        Supervisor["Supervisor Agent<br/>(Intent Classification & Routing)"]
-
-        Portfolio["Portfolio Agent<br/>(NSE Pricing, XIRR, Drift)"]
-        Tax["Tax Agent<br/>(Finance Act 2024 / FY 2024-25)"]
-        Debt["Debt Agent<br/>(Reducing-Balance EMI & Tradeoffs)"]
-        Knowledge["Knowledge Agent<br/>(Hybrid RAG: BM25 + Vector RRF)"]
-        Goal["Goal Agent<br/>(SIP Step-Up & Compounding)"]
-        Spend["Spend Agent<br/>(Anomaly Detection)"]
-        Robo["Robo-Advisor Agent<br/>(Asset Allocation Drift)"]
-
-        Merger["Output Merger / Autopilot Node<br/>(Multi-Objective Synthesis & Tradeoffs)"]
-    end
-
-    subgraph Deterministic Engines ["Deterministic Python Engines (No LLM Guesswork)"]
-        TaxEngine["Tax Engine (Finance Act 2024)<br/>Section 115BAC, 87A, LTCG 12.5%, STCG 20%"]
-        DebtEngine["Amortisation Engine<br/>Reducing Balance EMI, Avalanche/Snowball"]
-        PortfolioEngine["Portfolio Engine<br/>Newton-Raphson Date-Based XIRR, CAGR"]
-        RAGEngine["Hybrid RAG Engine<br/>ChromaDB + In-Memory BM25 + Prompt Defense"]
-    end
-
-    subgraph Persistence Layer
-        DB[(SQLModel / PostgreSQL / SQLite)]
-        ChromaStore[(ChromaDB Vector Store)]
-        RedisStore[(Redis Queue / Celery Worker)]
-    end
-
-    Client Layer -->|HTTP / SSE| API Gateway
-    AgentRouter --> Supervisor
-    Supervisor -->|Parallel Branching| Portfolio & Tax & Debt & Knowledge & Goal & Spend & Robo
-    Portfolio --> PortfolioEngine
-    Tax --> TaxEngine
-    Debt --> DebtEngine
-    Knowledge --> RAGEngine
-    Portfolio & Tax & Debt & Knowledge & Goal & Spend & Robo --> Merger
-    Merger -->|Streaming Chunks| AgentRouter
-    Deterministic Engines --> DB
-    RAGEngine --> ChromaStore
+    Supervisor -->|parallel fan-out| Portfolio & Debt & Tax & Goal & Spend
+    Supervisor --> Knowledge["Knowledge responder"]
+    Portfolio & Debt & Tax & Goal & Spend --> Merger["Merger / Autopilot"]
+    Context -.->|cosine search| PG[("PostgreSQL + pgvector<br/>document_chunks · user_memory")]
+    Context -.->|BM25| BM25["In-memory BM25"]
+    Specialists -.-> Ollama[("Ollama · llama3.1")]
+    Context -.->|embeddings| Embed[("Ollama · nomic-embed-text")]
+    Specialists --> Tools["Deterministic tools<br/>tax · debt · XIRR · goals · spend"]
 ```
 
 ---
@@ -66,18 +33,21 @@ graph TB
 FinOS utilizes **LangGraph** `StateGraph` with a typed `AgentState` schema to enable parallel agent dispatch, state isolation, and unified output synthesis:
 
 ```python
-class AgentState(TypedDict):
-    messages: Annotated[list[BaseMessage], operator.add]
+class AgentState(BaseModel):
     user_id: str
-    memory_context: list[str]
-    agents_fired: list[str]
-    autopilot_enabled: bool
+    messages: Annotated[list[AnyMessage], add_messages]
+    agents_fired: Annotated[list[str], operator.add] = []
+    memory_context: list[str] = []   # filled by the context node
+    autopilot_enabled: bool = False
 ```
 
 ### Agent Swarm Lifecycle
 
+0. **Context retrieval:**
+   - The **context node** embeds the query locally and retrieves the top user memories (past turns, goals, indexed transactions/holdings/loans) and policy-document chunks from pgvector, plus BM25 matches, into `memory_context`.
 1. **Routing:**
-   - The **Supervisor Agent** inspects incoming queries and memory context.
+   - The **Supervisor Agent** inspects incoming queries and memory context and picks from the five specialists: portfolio, debt, tax, goal, spend.
+   - Document, policy and recall questions go to the **knowledge responder**, which answers only from retrieved context with citations.
    - High-risk patterns (jailbreak attempts, illegal fund transfer requests, speculative stock tipping) are intercepted immediately with a standardized regulatory refusal and disclaimer.
    - For domain inquiries, the supervisor outputs a structured routing payload (`route_to: list[str]`) selecting one or more specialized sub-agents.
 2. **Parallel Fan-Out:**
@@ -86,7 +56,9 @@ class AgentState(TypedDict):
 3. **Synthesis & Autopilot:**
    - The **Merger Node** consolidates partial solutions from active agents.
    - When `autopilot_enabled=True`, the Merger invokes `prepay_vs_invest_tradeoff()` to calculate post-tax effective yields across debt repayment versus equity compounding, outputting an explainable decision rationale.
-4. **SSE Event Streaming:**
+4. **Memory write-back:**
+   - After each answer, the Q/A turn is embedded and stored in `user_memory`.
+5. **SSE Event Streaming:**
    - The FastAPI backend streams lifecycle events (`agent_started`, `token`, `agent_completed`, `done`) using Server-Sent Events (SSE) over HTTP chunked transfer.
 
 ---
@@ -107,10 +79,10 @@ class AgentState(TypedDict):
 The Knowledge retrieval subsystem implements a dense-sparse hybrid pipeline:
 
 1. **Ingestion & Page-Level Chunking:**
-   - PDF and text documents in `data/documents/` are parsed and chunked with overlapping windows (chunk size 500 characters, overlap 100).
+   - PDF and text documents in `data/documents/` are parsed and chunked with overlapping windows (chunk size 400 characters, overlap 40).
    - Document metadata preserves filename, page number, and chunk index.
 2. **Dense Semantic Retrieval:**
-   - ChromaDB embeddings using HuggingFace `all-MiniLM-L6-v2` (or compatible embeddings) vector index.
+   - `nomic-embed-text` embeddings (768-d) from the local Ollama server, stored in the pgvector `document_chunks` table with an HNSW cosine index.
 3. **Sparse Lexical Retrieval (BM25):**
    - In-memory BM25 index tokenizing Hindi/English financial terminology.
 4. **Reciprocal Rank Fusion (RRF):**
@@ -128,3 +100,19 @@ The Knowledge retrieval subsystem implements a dense-sparse hybrid pipeline:
 - **WebAuthn FIDO2 Biometric Passkeys:** Public-key cryptography using challenge-response protocol. Passkey challenges have an enforced **5-minute TTL** and are deleted immediately upon verification to prevent replay attacks.
 - **Stateless Bearer JWT:** Signed with HS256 and configurable expiration.
 - **Zero-Trust Read-Only Sandboxing:** FinOS operates exclusively as an analytical simulator; no direct bank execution or fund movement permissions exist.
+
+
+---
+
+## 6. Companion API and clients
+
+`/companion/*` exposes reminders, habits and expense logging to every client. `POST /companion/message` parses free
+text with a rule-based parser (`finos/companion/nlp.py`) into a reminder, expense or habit command; anything else is
+answered by the agent graph. Logged expenses are also embedded into `user_memory` so agents can reason over them
+immediately. The worker delivers due reminders every minute over Telegram, with email as a fallback.
+
+| Client | Location | Auth |
+| --- | --- | --- |
+| React web app | `frontend/` | session JWT / passkey |
+| Telegram bot | `src/finos/clients/telegram_bot.py` | device token + single allowed chat id |
+| Apple Watch (SwiftUI) | `clients/watchos/` | device token in Keychain |

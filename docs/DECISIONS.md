@@ -39,17 +39,17 @@ This document records the foundational architectural decisions made in FinOS, in
 
 ---
 
-## ADR-003: Hybrid Search (BM25 + ChromaDB Dense Embeddings with RRF) vs. Pure Vector Search
+## ADR-003: Hybrid Search (BM25 + pgvector Dense Retrieval with RRF) vs. Pure Vector Search
 
 - **Status:** Accepted
 - **Context:**
   Indian financial documents frequently contain alphanumeric codes, exact statutory section references (e.g., `115BAC`, `80CCD(1B)`, `Section 24(b)`), and specific monetary figures that dense semantic embeddings frequently blur or miss.
 - **Alternatives Considered:**
-  1. *Vector-only search (ChromaDB alone):* Fails on exact section numbers or precise policy thresholds.
+  1. *Vector-only search:* Fails on exact section numbers or precise policy thresholds.
   2. *Keyword-only search (BM25 alone):* Fails on conceptual or semantic queries (e.g., *"What is the cooling period for withdrawing cash?"*).
   3. *Hybrid Search with Reciprocal Rank Fusion (RRF):* Combines sparse lexical BM25 rankings with dense vector similarity scores.
 - **Decision:**
-  Implement a lightweight, self-contained hybrid search engine combining an in-memory BM25 index with ChromaDB vector embeddings merged via Reciprocal Rank Fusion ($k=60$).
+  Implement a lightweight, self-contained hybrid search engine combining an in-memory BM25 index with pgvector cosine search over local Ollama embeddings, merged via Reciprocal Rank Fusion ($k=60$). Using pgvector keeps documents, memory and relational data in one Postgres instance instead of a separate vector database.
 - **Consequences:**
   - Precise keyword recall for tax sections and policy numbers alongside semantic understanding for natural language queries.
   - Document citations formatted as `[source, Page X, Chunk Y]`.
@@ -73,18 +73,22 @@ This document records the foundational architectural decisions made in FinOS, in
 
 ---
 
-## ADR-005: High-Fidelity Deterministic Offline Mock LLM and CI Eval Harness
+## ADR-005: Self-hosted inference (Ollama) instead of a cloud LLM API
+
+- **Status:** Accepted (replaces the earlier Groq-hosted setup)
+- **Context:**
+  FinOS reasons over holdings, loans, salaries and transactions. Sending that to a third-party API is a privacy cost, and cloud keys add rate limits and billing.
+- **Decision:**
+  Run Llama 3.1 (chat, tool calling, structured output) and `nomic-embed-text` (embeddings) on a local Ollama server. Docker Compose ships an `ollama` service that pulls both models on first start.
+- **Consequences:**
+  - No financial data leaves the deployment.
+  - Answer quality and latency depend on local hardware; an 8B model is weaker than large hosted models, so all numbers come from deterministic tools rather than the LLM.
+
+---
+
+## ADR-006: Canned offline model for CI only
 
 - **Status:** Accepted
-- **Context:**
-  External LLM APIs (Groq, OpenAI, Anthropic) introduce non-determinism, rate limits, network fragility, and external credential dependencies that cause CI/CD pipelines to fail and spam maintainers with notification alerts.
-- **Alternatives Considered:**
-  1. *Calling live APIs in CI:* Requires maintaining external secrets and risks flaky builds from upstream outages.
-  2. *Skipping evaluations in CI:* Leaves the system vulnerable to routing regressions.
-  3. *Deterministic offline `DemoChatModel` & deterministic offline evaluation judge:* Replicates semantic classification, tool invocation, and regulatory disclaimers without network calls.
-- **Decision:**
-  Implement `DemoChatModel` and offline judge fallback in `evals/judge.py`, enabled automatically whenever API keys are absent or `FINOS_DEMO_MODE=true`.
-- **Consequences:**
-  - `make eval` and `make test` run 100% offline in <15 seconds with 0 external network dependencies.
-  - Zero CI notification spam from failed builds.
-  - Seamless zero-configuration demo experience for recruiters and evaluators.
+- **Context:** CI runners have no GPU and cannot host Ollama.
+- **Decision:** `DemoChatModel` (enabled with `FINOS_DEMO_MODE=true`) returns canned, keyword-routed answers so unit tests and a smoke run can exercise graph wiring, tool calls and streaming.
+- **Consequences:** CI catches wiring regressions only. Answer quality is measured with `make eval-full` against a real Ollama model; canned-model scores are not reported as quality metrics.

@@ -2,221 +2,139 @@
 
 # FinOS
 
-### Autonomous Multi-Agent Financial Operating System for Indian Retail Investors
+### Self-hosted multi-agent financial assistant for Indian retail investors
 
 [![Python 3.12](https://img.shields.io/badge/Python-3.12-blue.svg)](https://www.python.org/downloads/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688.svg?logo=fastapi)](https://fastapi.tiangolo.com/)
-[![LangGraph](https://img.shields.io/badge/LangGraph-Multi--Agent-orange.svg)](https://python.langchain.com/docs/langgraph/)
-[![React 19](https://img.shields.io/badge/React-19-black.svg?logo=react)](https://react.dev/)
-[![Tests](https://img.shields.io/badge/Tests-42%20Passed-brightgreen.svg)]()
-[![Eval Pass Rate](https://img.shields.io/badge/Eval%20Gate-100%25-success.svg)]()
-[![Zero Key Demo](https://img.shields.io/badge/Demo%20Mode-Zero%20API%20Key-blueviolet.svg)]()
-[![License](https://img.shields.io/badge/License-Apache%202.0-lightgrey.svg)](LICENSE)
+[![LangGraph](https://img.shields.io/badge/LangGraph-Multi--Agent-orange.svg)](https://langchain-ai.github.io/langgraph/)
+[![Ollama](https://img.shields.io/badge/LLM-Ollama%20%C2%B7%20Llama%203.1-black.svg)](https://ollama.com)
+[![pgvector](https://img.shields.io/badge/Vectors-PostgreSQL%20%2B%20pgvector-336791.svg)](https://github.com/pgvector/pgvector)
 
-<br/>
-
-> **Regulatory Disclaimer:** FinOS is an educational and quantitative simulation tool, not a SEBI-registered investment advisory service. All financial calculations, tax regime comparisons, and autopilot trade-off analyses are strictly for informational and demonstration purposes.
+> **Disclaimer:** FinOS is an educational and analytical tool, not a SEBI-registered investment advisory service.
 
 </div>
 
 ---
 
-## ⚡ Executive Summary
+## What it is
 
-Most personal finance tools force users into one of two compromises: **static spreadsheets** that demand manual calculation, or **generic LLM wrappers** that hallucinate arithmetic, invent tax slabs, and fail basic compounding math.
+FinOS tracks a user's portfolio, loans, taxes, goals and spending, and answers questions about them through a
+LangGraph **Supervisor** that routes each query to five specialist sub-agents. All inference runs on a local
+**Ollama** server (Llama 3.1) and all retrieval runs on **PostgreSQL + pgvector**, so financial data never
+leaves the machine FinOS is deployed on.
 
-**FinOS** solves this by strictly decoupling **agentic semantic routing and natural language explanation** from **deterministic financial computation**. Built specifically for the Indian financial context under the **Finance Act 2024 / FY 2024-25**, FinOS coordinates a swarm of 8 specialized LangGraph agents backed by audited mathematical engines, a hybrid BM25 + dense vector RAG pipeline, and biometric FIDO2 WebAuthn authentication.
+The same REST API backs three clients: the **React web app**, a **Telegram bot** and an **Apple Watch app**,
+which all support natural-language reminders, habit tracking and expense logging.
 
----
-
-## 🏗 Architecture & Swarm Topology
+## Architecture
 
 ```mermaid
 graph TB
-    User(["User Query / WebSocket"]) --> Supervisor["Supervisor Agent<br/>(Dynamic Intent Routing & Guardrails)"]
+    Clients(["Web · Telegram bot · Apple Watch"]) --> API["FastAPI REST + SSE"]
+    API --> Context["Context node<br/>pgvector memory + hybrid RAG"]
+    Context --> Supervisor["Supervisor Agent<br/>(intent routing + guardrails)"]
 
-    subgraph Specialized Sub-Agent Swarm
-        Portfolio["Portfolio Agent<br/>(NSE Live Quotes, Newton-Raphson XIRR)"]
-        Tax["Tax Agent<br/>(Finance Act 2024 / Slabs / LTCG / STCG)"]
-        Debt["Debt Agent<br/>(Reducing-Balance EMI & Amortisation)"]
-        Knowledge["Knowledge Agent<br/>(Hybrid RAG: BM25 + ChromaDB RRF)"]
-        Goal["Goal Agent<br/>(Step-Up SIP Projection)"]
-        Spend["Spend Agent<br/>(Zomato/Swiggy Anomaly Detection)"]
-        Robo["Robo-Advisor Agent<br/>(Target Drift & Rebalancing Planner)"]
+    subgraph Specialists ["5 specialist sub-agents (run in parallel)"]
+        Portfolio["Portfolio<br/>holdings · XIRR · rebalancing"]
+        Debt["Debt<br/>EMIs · amortisation · prepay vs invest"]
+        Tax["Tax<br/>Finance Act 2024 · regimes · capital gains"]
+        Goal["Goal<br/>step-up SIP · affordability"]
+        Spend["Spend<br/>categories · recurring · anomalies"]
     end
 
-    subgraph Deterministic Engines ["Zero-LLM Mathematical Core"]
-        TaxEngine["Tax Engine: Section 115BAC, 87A Rebate, Cess"]
-        DebtEngine["Amortisation Engine: Avalanche vs Snowball"]
-        XIRREngine["XIRR Engine: Date-based Newton-Raphson"]
-        RAGEngine["RAG Engine: Lexical BM25 + Vector Fusion"]
+    Supervisor --> Portfolio & Debt & Tax & Goal & Spend
+    Supervisor --> Knowledge["Knowledge responder<br/>(answers from retrieved context, with citations)"]
+    Portfolio & Debt & Tax & Goal & Spend --> Merger["Merger / Autopilot<br/>surfaces trade-offs with numbers"]
+
+    subgraph Local ["Runs locally"]
+        Ollama[("Ollama<br/>llama3.1 + nomic-embed-text")]
+        PG[("PostgreSQL + pgvector<br/>document_chunks · user_memory")]
     end
-
-    Supervisor -->|Parallel Dispatch| Portfolio & Tax & Debt & Knowledge & Goal & Spend & Robo
-
-    Portfolio --> XIRREngine
-    Tax --> TaxEngine
-    Debt --> DebtEngine
-    Knowledge --> RAGEngine
-
-    Portfolio & Tax & Debt & Knowledge & Goal & Spend & Robo --> Merger["Output Merger / Autopilot Node<br/>(Multi-Objective Tradeoff Math)"]
-    Merger --> FinalResponse(["Real-Time SSE Stream with Citations"])
+    Context -.-> PG
+    Specialists -.-> Ollama
+    Worker["Background worker<br/>reminders · nightly checks"] --> Alerts(["WhatsApp · Email · Telegram · Web Push"])
 ```
 
-### Autopilot Prepay vs. Invest Tradeoff Engine
+### How a question is answered
 
-When a user asks: *"Should I prepay my 8.75% home loan or invest in an equity mutual fund?"*, FinOS executes the following deterministic sequence:
+1. **Context node** embeds the question with `nomic-embed-text` (via Ollama) and pulls the top matches from
+   pgvector: the user's long-term memory (past turns, stated goals, *indexed financial records* such as
+   transactions and loans) and the most relevant policy-document chunks (BM25 + pgvector, fused with
+   Reciprocal Rank Fusion).
+2. **Supervisor** classifies intent with structured output and fans out to one or more of the five specialists.
+3. Each **specialist** calls deterministic tools in `src/finos/tools/` for every number it reports. The LLM
+   explains; it does not do the arithmetic.
+4. **Merger** combines multi-agent answers and surfaces conflicts (e.g. *prepay the loan* vs *invest the surplus*).
+5. The turn is written back to pgvector as memory.
 
-```mermaid
-sequenceDiagram
-    autonumber
-    actor User
-    participant Router as Supervisor Agent
-    participant Debt as Debt Agent
-    participant Tax as Tax Agent
-    participant Portfolio as Portfolio Agent
-    participant Engine as Autopilot Tradeoff Engine
-    participant Client as Frontend (SSE Stream)
+## Companion features (Web, Telegram, Apple Watch)
 
-    User->>Router: "Prepay ₹1L loan or invest in Nifty 50?" (Autopilot ON)
-    par Parallel Sub-Agent Fetch
-        Router->>Debt: Fetch outstanding balance (₹32.5L @ 8.75%)
-        Router->>Tax: Fetch marginal bracket (30%) & Sec 24(b) deduction
-        Router->>Portfolio: Fetch historical Nifty 50 CAGR (12%)
-    end
-    Debt-->>Engine: Loan parameters
-    Tax-->>Engine: Marginal tax rate (30%) & LTCG rate (12.5%)
-    Portfolio-->>Engine: Expected benchmark return
-    Engine->>Engine: Post-Tax Loan Cost: 8.75% * (1 - 0.30) = 6.125%
-    Engine->>Engine: Post-Tax Equity CAGR: 12% - 12.5% LTCG = 10.50%
-    Engine->>Engine: Net Delta over 5Y tenure: +₹4.20 Lakh in favor of equity
-    Engine-->>Client: Streamed Tradeoff Analysis + Sensitivity (-2%, base, +2%) + Disclaimer
-```
+`POST /companion/message` takes free text and either runs a command or forwards it to the agents:
 
----
+| You say | What happens |
+| --- | --- |
+| `remind me to pay rent tomorrow at 9am` | Creates a reminder; the worker delivers it over Telegram (email fallback) |
+| `spent 450 on swiggy` | Logs a ₹450 *Food Delivery* transaction and indexes it into pgvector |
+| `did gym` | Marks the habit done for today and returns the streak |
+| `can I afford a ₹60k phone this month?` | Runs the full multi-agent graph |
 
-## 📊 Benchmark & Quality Gate
+Other endpoints: `GET /companion/summary`, `/companion/reminders`, `/companion/habits`, `POST /companion/expenses`,
+`POST /companion/habits/{name}/log`. Device clients authenticate with long-lived tokens from `POST /auth/device-token`.
 
-Continuous evaluations run against a **35-case golden evaluation suite** covering single-agent, multi-agent, adversarial, and boundary test cases.
+- **Telegram bot:** [`src/finos/clients/telegram_bot.py`](src/finos/clients/telegram_bot.py) (long polling, single allowed chat)
+- **Apple Watch app:** [`clients/watchos/`](clients/watchos/) (SwiftUI; dictation input, spend glance, habit check-off)
 
-| Metric | Measured Value | Target SLA | Verification Method |
-| :--- | :--- | :--- | :--- |
-| **Full Golden Suite Pass Rate** | **100.0% (35/35)** | $\ge 80\%$ | `make eval-full` |
-| **Smoke Suite Pass Rate** | **100.0% (6/6)** | $\ge 80\%$ | `make eval` |
-| **Offline Inference Latency** | **3.5 ms (smoke) / 10.8 ms (full)** | $< 50\text{ ms}$ | High-fidelity mock LLM |
-| **Hallucination Rate** | **0.0%** | $< 5.0\%$ | Automated fact & citation checker |
-| **Agent Routing Accuracy** | **97.1% (full) / 100% (smoke)** | $\ge 90\%$ | Dynamic supervisor intent classification |
-| **Pytest Unit/Hypothesis Suite** | **74 Passed (100%)** | 100% | `make test` |
-| **Code Coverage** | **70% overall (Core Tools: 81-98%)** | $> 65\%$ | `pytest --cov=src` |
-
----
-
-## 🚀 Quick Start (Zero API Key Required)
-
-FinOS is designed to be demonstrated immediately without configuring third-party LLM credentials.
-
-### 1. Instant One-Command Offline Demo
+## Quick start
 
 ```bash
-# Clone the repository
-git clone https://github.com/aimandhanani/FinOS.git
-cd FinOS
+# 1. Local models
+ollama pull llama3.1
+ollama pull nomic-embed-text
 
-# Install, seed mock data, and start stack in offline demo mode
-make demo
+# 2. Everything else (Postgres+pgvector, Redis, API, worker, web)
+cp .env.example .env
+docker compose up -d --build          # add --profile telegram to start the bot too
 ```
-*Open `http://localhost:5173` in your browser. Log in with the pre-seeded account `demo@finos.ai` / `password123` or generate a local biometric WebAuthn passkey.*
 
-### 2. Developer Toolchain
+Or run without Docker: `make install && make dev` with Ollama and a pgvector-enabled Postgres running locally.
+
+Open `http://localhost:5173`. Seed demo data with `make seed` (`demo@finos.ai` / `password123`) or register
+with a WebAuthn passkey.
+
+## Deterministic finance toolkit (`src/finos/tools/`)
+
+- **Tax (`tax.py`):** FY 2024-25 new regime (Section 115BAC slabs, ₹75k standard deduction, Section 87A rebate)
+  and old regime (80C, 80D, 24(b)); Budget 2024 capital gains (12.5% LTCG above ₹1.25L, 20% STCG); 4% cess.
+- **Debt (`debt.py`):** reducing-balance amortisation, avalanche vs snowball payoff, prepayment savings,
+  prepay-vs-invest trade-off.
+- **Portfolio (`portfolio.py`):** date-based XIRR (Newton-Raphson with bisection fallback), drift and rebalancing.
+- **Goals / Spend:** step-up SIP projections, category roll-ups, recurring-payment and anomaly detection.
+
+Tools use `Decimal` arithmetic and are covered by unit and Hypothesis property-based tests.
+
+## Security
+
+- WebAuthn passkeys with single-use, 5-minute challenges; HS256 JWTs on every route
+- Prompt-injection screening on both ingested documents and user queries before retrieval
+- Read-only by design: agents can analyse and recommend, never move money
+- Prometheus metrics at `GET /metrics`; `X-Request-ID` tracing on every request
+
+See [docs/SECURITY.md](docs/SECURITY.md).
+
+## Testing and evaluation
 
 ```bash
-# Run test suite with coverage report
-make test
-
-# Run code linters (Ruff for backend, Oxlint for frontend)
-make lint
-
-# Autoformat codebases
-make format
-
-# Run LLM quality gate smoke evaluation
-make eval
-
-# Start full stack in Docker Compose
-make docker-up
+make test        # pytest (unit + Hypothesis); uses a canned offline model, no Ollama needed
+make eval        # wiring smoke check with the canned model (what CI runs)
+make eval-full   # real evaluation: runs the golden suite against your local Ollama, graded by an Ollama judge
 ```
 
-### 3. Production Mode with Real LLMs
+The canned offline model (`FINOS_DEMO_MODE=true`) exists only so CI can exercise the graph without a GPU.
+Its scores say nothing about answer quality; use `make eval-full` for that. See [docs/EVALS.md](docs/EVALS.md).
 
-To connect FinOS to live cloud inference, create a `.env.local` file:
+## Docs
 
-```env
-GROQ_API_KEY=gsk_your_groq_api_key_here
-FINOS_DEMO_MODE=false
-DATABASE_URL=sqlite:///finos.db
-WEBAUTHN_RP_ID=localhost
-WEBAUTHN_ORIGIN=http://localhost:5173
-```
-
----
-
-## 🧮 High-Value Deterministic Finance Toolkit
-
-All financial math in FinOS is completely isolated in `src/finos/tools/` and verified through property-based invariant testing (**Hypothesis**):
-
-- **Finance Act 2024 / FY 2024-25 (`tax.py`):**
-  - **New Regime (Section 115BAC):** Standard deduction increased to ₹75,000. Slabs: ₹0-3L (0%), ₹3-7L (5%), ₹7-10L (10%), ₹10-12L (15%), ₹12-15L (20%), >₹15L (30%). Section 87A rebate gives zero tax up to ₹7 Lakh taxable income.
-  - **Old Regime:** Standard deduction ₹50,000, Section 80C (capped at ₹1.5L), Section 80D (health insurance), Section 24(b) (home loan interest up to ₹2L).
-  - **Budget 2024 Capital Gains:** Long-Term Capital Gains (LTCG) at 12.5% on gains exceeding ₹1.25 Lakh exemption threshold. Short-Term Capital Gains (STCG) at 20%. Mandatory 4% Health and Education Cess.
-- **Reducing-Balance Debt Amortisation (`debt.py`):**
-  - Month-by-month principal and interest decomposition.
-  - Multi-debt payoff strategies: **Avalanche** (highest interest rate first) vs. **Snowball** (lowest balance first).
-  - Prepayment interest savings simulation with tenure compression.
-- **Date-Based Portfolio Analytics (`portfolio.py`):**
-  - Exact irregular cash flow **XIRR** using Newton-Raphson iteration with adaptive damping and bisection fallback.
-  - Multi-year **CAGR** calculator with leap year tolerance.
-  - **Step-Up SIP Compounding** projection modeling annual investment increments.
-
----
-
-## 🔍 Hybrid RAG & Injection Defense (`rag.py`)
-
-1. **Multi-Format Ingestion:** Ingests unstructured policy documents (`.txt`, `.pdf`) into page and chunk-level metadata.
-2. **Hybrid Retrieval:** Blends in-memory **BM25** (for exact statutory section tokens like `115BAC` or `80C`) with dense vector embeddings via **ChromaDB**.
-3. **Reciprocal Rank Fusion (RRF):** Fuses rankings using $RRF(d) = \sum \frac{1}{60 + r(d)}$.
-4. **Prompt Injection Guard:** Real-time regex heuristic scanner detects and purges instruction override payloads before context injection.
-5. **Auditable Citations:** All synthesized outputs cite explicit references: `[filename, Page X, Chunk Y]`.
-
----
-
-## 🔒 Security & Observability
-
-- **Biometric WebAuthn / Passkeys:** Passwordless FIDO2 authentication. Passkey challenges feature a **5-minute TTL** and are deleted immediately upon verification to eliminate replay attacks.
-- **Stateless Bearer JWT:** Standard HS256 tokens protect all API endpoints.
-- **Prometheus Metrics (`GET /metrics`):** Native Prometheus v0.0.4 exposition reporting `finos_http_requests_total`, `finos_http_request_duration_seconds`, `finos_agent_invocations_total`, and `finos_eval_pass_rate`.
-- **Request Tracing:** End-to-end `X-Request-ID` correlation middleware attached to all requests and responses.
-
----
-
-## 💡 Why This Is Hard: Engineering Tradeoffs
-
-1. **Floating Point Roundoff in Amortisation:** Financial engines use exact `Decimal` rounding (`ROUND_HALF_UP`) to prevent fractional paisa drift across 360-month loan tenures.
-2. **Multi-Agent State Convergence:** In cyclic graphs, independent sub-agents risk overwriting state or causing infinite routing loops. FinOS enforces strict schema typing (`AgentState`) with fan-in barrier synchronization at the Merger node.
-3. **Zero-Key CI Testing:** Running agentic evaluations in CI typically requires external API credentials that flake during network outages. FinOS provides a deterministic offline chat model that reproduces agent tool calling and disclaimers without outbound requests.
-
----
-
-## 📚 Deep-Dive Documentation
-
-- 📐 [**System Architecture**](docs/ARCHITECTURE.md): StateGraph topology, database models, and sequence flows.
-- ⚖️ [**Architectural Decision Records (ADRs)**](docs/DECISIONS.md): Why LangGraph, why local hybrid RAG, why WebAuthn.
-- 🧪 [**Evaluation Harness**](docs/EVALS.md): 35 golden cases, grading rubric, and CI quality gates.
-- 🛡️ [**Security & Threat Model**](docs/SECURITY.md): Replay attack prevention, prompt injection mitigations, and read-only boundaries.
-- 🎙️ [**60-Second Demo Script**](docs/DEMO_SCRIPT.md): Step-by-step interview walkthrough with exact prompts.
-- 💼 [**Resume Bullets**](docs/RESUME_BULLETS.md): 6 quantified bullets tailored for senior/staff engineering roles.
-
----
-
-<div align="center">
-  <p><strong>FinOS</strong> is open-source under the Apache 2.0 License.</p>
-</div>
+- [Architecture](docs/ARCHITECTURE.md)
+- [Design decisions](docs/DECISIONS.md)
+- [Evaluation harness](docs/EVALS.md)
+- [Security & threat model](docs/SECURITY.md)
