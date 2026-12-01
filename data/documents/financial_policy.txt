@@ -1,0 +1,7 @@
+FinOS Operational Guidelines & Limits (2025-2026)
+
+1. Withdrawal Limits: The daily instant withdrawal limit via IMPS is Rs 2,00,000 per 24 hours. NEFT/RTGS transfers above Rs 5,00,000 require biometric passkey authorization.
+2. Cooling Period: A 24-hour security cooling period applies to newly added beneficiaries before any withdrawal to them is allowed.
+3. Trading Cut-off Times: Mutual fund equity buy orders placed before 14:30 IST receive same-day NAV.
+4. Tax Reporting: Annual Information Statement (AIS) and Form 26AS reconciliation occurs quarterly.
+5. Regulatory Disclaimer: FinOS provides quantitative analysis and educational insights, not SEBI-registered investment advice.

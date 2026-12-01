@@ -7,7 +7,7 @@ command or answers it with the multi-agent graph.
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -85,7 +85,7 @@ async def summary(user: CurrentUser, session: DB):
 @router.get("/reminders")
 async def get_reminders(user: CurrentUser, session: DB, pending: bool = True):
     return [
-        {"id": r.id, "text": r.text, "due_at": r.due_at.replace(tzinfo=UTC).isoformat(), "delivered": r.delivered, "source": r.source}
+        {"id": r.id, "text": r.text, "due_at": service.as_utc(r.due_at).isoformat(), "delivered": r.delivered, "source": r.source}
         for r in service.list_reminders(session, user, pending_only=pending)
     ]
 
@@ -93,7 +93,7 @@ async def get_reminders(user: CurrentUser, session: DB, pending: bool = True):
 @router.post("/reminders")
 async def add_reminder(body: ReminderIn, user: CurrentUser, session: DB):
     r = service.create_reminder(session, user, body.text, body.due_at, "api")
-    return {"id": r.id, "text": r.text, "due_at": r.due_at.replace(tzinfo=UTC).isoformat()}
+    return {"id": r.id, "text": r.text, "due_at": service.as_utc(r.due_at).isoformat()}
 
 
 @router.delete("/reminders/{reminder_id}")

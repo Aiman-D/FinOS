@@ -63,7 +63,7 @@ def test_query_documents_adversarial_guardrail():
 
 
 def test_query_documents_hybrid():
-    results = query_documents("withdrawal cooling period limit", n_results=2)
+    results = query_documents("daily withdrawal limit cooling period", n_results=2)
     assert len(results) > 0
     assert "content" in results[0]
     assert "citation" in results[0]
