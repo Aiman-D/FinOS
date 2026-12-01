@@ -20,7 +20,6 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${localStorage.getItem('token')}`,
-      ...(init?.headers || {}),
     },
   });
   if (!res.ok) throw new Error(`${res.status}`);
