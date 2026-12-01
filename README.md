@@ -124,9 +124,14 @@ can then answer questions using FinOS's exact numbers.
 - **Write:** `log_expense`, `create_reminder`, `cancel_reminder` and `log_habit`. Expenses are indexed into memory
   the same way the companion API does it, and reminders are delivered by the worker.
 
-The server reads the same database as the API (`DATABASE_URL`, or the local `finos.db` SQLite file), so no API
-server or login is needed. It acts for one user, set with `FINOS_USER_ID` (default `demo@finos.ai`). Raw SQL
-is not exposed.
+The server reads the same database as the API (`DATABASE_URL`, or the local `finos.db` SQLite file). Raw SQL is
+not exposed. Any MCP client can use it, including local-model agents such as LM Studio, Goose, Cline, Continue or
+oterm with Ollama.
+
+### Local (stdio)
+
+The client launches the server on the same machine. No API server or login is needed: it acts for one user, set
+with `FINOS_USER_ID` (default `demo@finos.ai`).
 
 ```bash
 pip install -e .
@@ -148,6 +153,41 @@ For Claude Desktop, add the following to `claude_desktop_config.json`:
 
 Use an absolute `DATABASE_URL`: MCP clients start the server from their own working directory, so the default
 relative `finos.db` would resolve to the wrong place. Try it with `npx @modelcontextprotocol/inspector .venv/bin/finos-mcp`.
+
+### Fewer tools for small models
+
+Small local models (e.g. Llama 3.1 8B) choose tools far better from a short list. Expose only the groups you need
+with `--tools` or `FINOS_MCP_TOOLS`:
+
+| Group | Tools |
+| --- | --- |
+| `portfolio` | holdings, XIRR, benchmark, drift, rebalance, SIP projection, CAGR |
+| `debt` | loans, amortisation, payoff order, prepayment savings, prepay vs invest, utilisation, loan simulator |
+| `tax` | regime comparison, capital gains, 80C, advance tax, loss harvesting |
+| `goals` | goals, progress, gaps, monthly SIP needed, purchase impact, new-goal planner |
+| `spend` | transactions, category breakdown, anomalies, subscriptions, lifestyle creep |
+| `docs` | policy-document search |
+| `companion` | daily summary, log expense, reminders (create/list/cancel), log habit |
+
+```bash
+FINOS_MCP_TOOLS=portfolio,spend .venv/bin/finos-mcp
+```
+
+### Remote (Streamable HTTP)
+
+For browser or remote clients (Open WebUI, another machine, a phone), serve over HTTP. Every request must carry a
+FinOS JWT, the same one the web app and Apple Watch use, and each call acts for that token's user, so one server
+can serve several users. `FINOS_USER_ID` is ignored in this mode.
+
+```bash
+JWT_SECRET=<same as the API> .venv/bin/finos-mcp --http --host 127.0.0.1 --port 8765
+```
+
+- Endpoint: `http://<host>:8765/mcp`, with header `Authorization: Bearer <token>`.
+- Get a token from `POST /auth/token`, or a long-lived one (up to 365 days) from `POST /auth/device-token`.
+- The server refuses to bind to a non-loopback host while `JWT_SECRET` is the development default.
+  Put it behind HTTPS (a reverse proxy) before exposing it beyond your machine.
+- Behind a proxy, set `FINOS_MCP_PUBLIC_URL` to the public endpoint URL, and `FINOS_API_URL` to the FinOS API.
 
 ## Security
 

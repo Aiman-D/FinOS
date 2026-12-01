@@ -4,24 +4,35 @@ Exposes the deterministic tools in ``finos.tools`` and the companion actions (ex
 reminders, habits) over the Model Context Protocol, so any MCP client can query a FinOS
 user's portfolio, loans, taxes, goals and spending with exact numbers.
 
-The server talks to the database directly (same ``DATABASE_URL`` / SQLite fallback as the
-API), so it needs no JWT. It acts for one user, taken from ``FINOS_USER_ID``
-(default ``demo@finos.ai``, the user ``make seed`` creates). Raw SQL is deliberately not exposed.
+The server talks to the database directly (same ``DATABASE_URL`` / SQLite fallback as the API).
+Raw SQL is deliberately not exposed.
 
-Run it with ``finos-mcp`` (stdio transport).
+Transports:
+- stdio (default, ``finos-mcp``): one local user, taken from ``FINOS_USER_ID`` (default ``demo@finos.ai``).
+- Streamable HTTP (``finos-mcp --http``): every request needs ``Authorization: Bearer <FinOS JWT>``
+  (from ``POST /auth/token`` or ``/auth/device-token``), and each call acts for that token's user.
+
+``--tools`` / ``FINOS_MCP_TOOLS`` (e.g. ``portfolio,spend``) exposes only some tool groups, which helps
+small local models that struggle to choose among many tools.
 """
 
 from __future__ import annotations
 
+import argparse
 import contextlib
+import ipaddress
 import logging
 import os
 import sys
-from collections.abc import Iterator
+from collections.abc import Callable, Iterable, Iterator
 from datetime import datetime
 from decimal import Decimal
 from typing import Annotated, Any, Literal
 
+import jwt
+from mcp.server.auth.middleware.auth_context import get_access_token
+from mcp.server.auth.provider import AccessToken
+from mcp.server.auth.settings import AuthSettings
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
@@ -38,14 +49,17 @@ logger = logging.getLogger("finos.mcp")
 
 DEFAULT_USER_ID = "demo@finos.ai"
 
-mcp = MCPServer(
-    "finos",
-    instructions=(
-        "FinOS: personal finance data and calculators for an Indian retail investor (amounts in INR). "
-        "Every number comes from deterministic code: quote tool output rather than doing arithmetic yourself. "
-        "FinOS is educational, not SEBI-registered investment advice; say so when giving recommendations."
-    ),
+INSTRUCTIONS = (
+    "FinOS: personal finance data and calculators for an Indian retail investor (amounts in INR). "
+    "Every number comes from deterministic code: quote tool output rather than doing arithmetic yourself. "
+    "FinOS is educational, not SEBI-registered investment advice; say so when giving recommendations."
 )
+
+TOOL_GROUPS = ("portfolio", "debt", "tax", "goals", "spend", "docs", "companion")
+_REGISTRY: list[tuple[str, Callable[..., Any], ToolAnnotations]] = []
+
+# Set by ``main`` in HTTP mode: every call must then carry a FinOS JWT and FINOS_USER_ID is ignored.
+_auth_required = False
 
 READ = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
 CALC = ToolAnnotations(readOnlyHint=True, idempotentHint=True, openWorldHint=False)
@@ -57,7 +71,24 @@ Pct = Annotated[float, Field(ge=0, le=100, description="Percentage, e.g. 12.5 fo
 FinancialYear = Annotated[str, Field(pattern=r"^\d{4}-\d{2}$", description="Indian financial year, e.g. '2024-25'")]
 
 
+def _tool(group: str, annotations: ToolAnnotations) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
+    """Record a tool and its group; ``create_server`` registers the groups that are enabled."""
+    assert group in TOOL_GROUPS, group
+
+    def register(fn: Callable[..., Any]) -> Callable[..., Any]:
+        _REGISTRY.append((group, fn, annotations))
+        return fn
+
+    return register
+
+
 def user_id() -> str:
+    """The FinOS user a call acts for: the JWT subject over HTTP, otherwise FINOS_USER_ID."""
+    token = get_access_token()
+    if token is not None:
+        return token.subject or token.client_id
+    if _auth_required:
+        raise ToolError("Not authenticated")
     return os.getenv("FINOS_USER_ID", "").strip() or DEFAULT_USER_ID
 
 
@@ -81,37 +112,37 @@ def _session() -> Session:
 # ----------------------------------------------------------------- portfolio
 
 
-@mcp.tool(annotations=READ)
+@_tool("portfolio", READ)
 def get_holdings() -> list[portfolio.Holding]:
     """List the user's holdings with quantity, average cost, current price, market value and unrealised P&L."""
     return portfolio.get_prices(user_id())
 
 
-@mcp.tool(annotations=READ)
+@_tool("portfolio", READ)
 def get_portfolio_xirr() -> dict[str, float]:
     """Annualised XIRR of the user's portfolio, as a percentage."""
     return {"xirr_pct": portfolio.get_xirr(user_id())}
 
 
-@mcp.tool(annotations=READ)
+@_tool("portfolio", READ)
 def compare_to_benchmark(benchmark_return_pct: Pct = 12.5) -> portfolio.BenchmarkComparison:
     """Compare the portfolio's return with a benchmark (default 12.5%, Nifty 50 TRI)."""
     return portfolio.compare_benchmark(user_id(), benchmark_return_pct)
 
 
-@mcp.tool(annotations=READ)
+@_tool("portfolio", READ)
 def portfolio_drift(target_allocations: dict[str, float]) -> list[portfolio.DriftResult]:
     """Current vs target weight per holding. target_allocations maps ticker -> target weight % (e.g. {"HDFCBANK": 20})."""
     return portfolio.compute_drift(user_id(), target_allocations)
 
 
-@mcp.tool(annotations=READ)
+@_tool("portfolio", READ)
 def rebalance_plan(target_allocations: dict[str, float]) -> list[portfolio.RebalanceAction]:
     """Exact buy/sell quantities to move the portfolio to target weights (ticker -> target weight %)."""
     return portfolio.rebalance_calc(user_id(), target_allocations)
 
 
-@mcp.tool(annotations=CALC)
+@_tool("portfolio", CALC)
 def project_sip(
     monthly_investment: Rupees,
     annual_return_pct: Pct = 12.0,
@@ -122,7 +153,7 @@ def project_sip(
     return portfolio.project_sip(monthly_investment, annual_return_pct, tenure_years, step_up_pct)
 
 
-@mcp.tool(annotations=CALC)
+@_tool("portfolio", CALC)
 def calculate_cagr(
     beginning_value: Annotated[float, Field(gt=0)],
     ending_value: Annotated[float, Field(ge=0)],
@@ -135,33 +166,33 @@ def calculate_cagr(
 # ---------------------------------------------------------------------- debt
 
 
-@mcp.tool(annotations=READ)
+@_tool("debt", READ)
 def get_loans() -> list[debt.Loan]:
     """List the user's active loans with outstanding balance, rate, EMI and next due date."""
     return debt.get_emis(user_id())
 
 
-@mcp.tool(annotations=READ)
+@_tool("debt", READ)
 def loan_amortisation(loan_id: str) -> list[debt.AmortizationRow]:
     """Month-by-month amortisation schedule for one of the user's loans (loan_id from get_loans)."""
     with _user_errors():
         return debt.amortise(loan_id, user_id())
 
 
-@mcp.tool(annotations=READ)
+@_tool("debt", READ)
 def debt_payoff_order(method: Literal["avalanche", "snowball"] = "avalanche") -> list[debt.PayoffRank]:
     """Order in which to pay off debts: avalanche (highest rate first) or snowball (smallest balance first)."""
     return debt.payoff_rank(user_id(), method)
 
 
-@mcp.tool(annotations=READ)
+@_tool("debt", READ)
 def prepayment_savings(loan_id: str, prepayment_amount: Rupees) -> debt.PrepaymentResult:
     """Interest and months saved by making a one-time prepayment on a loan now."""
     with _user_errors():
         return debt.interest_saved(loan_id, user_id(), prepayment_amount)
 
 
-@mcp.tool(annotations=CALC)
+@_tool("debt", CALC)
 def prepay_vs_invest(
     surplus_amount: Rupees,
     loan_interest_rate_pct: Pct,
@@ -174,13 +205,13 @@ def prepay_vs_invest(
     return debt.prepay_vs_invest_tradeoff(surplus_amount, loan_interest_rate_pct, tenure_years, expected_equity_cagr_pct, tax_bracket_pct, is_home_loan)
 
 
-@mcp.tool(annotations=READ)
+@_tool("debt", READ)
 def credit_utilisation(total_limit: Annotated[float, Field(gt=0)] = 500000.0) -> debt.CreditUtilisation:
     """Credit card utilisation against the given total credit limit."""
     return debt.credit_utilisation(user_id(), total_limit)
 
 
-@mcp.tool(annotations=CALC)
+@_tool("debt", CALC)
 def simulate_loan(
     principal: Annotated[float, Field(gt=0)],
     annual_rate_pct: Pct,
@@ -193,7 +224,7 @@ def simulate_loan(
 # ----------------------------------------------------------------------- tax
 
 
-@mcp.tool(annotations=READ)
+@_tool("tax", READ)
 def compare_tax_regimes(
     gross_income: Rupees,
     section_80c: Rupees | None = None,
@@ -205,20 +236,20 @@ def compare_tax_regimes(
     return tax.regime_compare(user_id(), gross_income, section_80c, section_80d, home_loan_interest_24b, nps_80ccd_1b)
 
 
-@mcp.tool(annotations=READ)
+@_tool("tax", READ)
 def capital_gains(financial_year: FinancialYear = "2024-25") -> dict[str, tax.CapitalGains]:
     """Long-term and short-term capital gains tax on equity for a financial year."""
     uid = user_id()
     return {"ltcg": tax.compute_ltcg(uid, financial_year), "stcg": tax.compute_stcg(uid, financial_year)}
 
 
-@mcp.tool(annotations=READ)
+@_tool("tax", READ)
 def section_80c_status(financial_year: FinancialYear = "2024-25") -> tax.Section80C:
     """How much of the ₹1.5L Section 80C limit is used and how much headroom remains."""
     return tax.check_80c(user_id(), financial_year)
 
 
-@mcp.tool(annotations=READ)
+@_tool("tax", READ)
 def advance_tax_schedule(
     total_estimated_liability: Rupees,
     paid_so_far: Rupees = 0.0,
@@ -228,7 +259,7 @@ def advance_tax_schedule(
     return tax.advance_tax_due(user_id(), total_estimated_liability, paid_so_far, current_date)
 
 
-@mcp.tool(annotations=READ)
+@_tool("tax", READ)
 def tax_loss_harvesting() -> list[tax.HarvestOpportunity]:
     """Holdings with unrealised losses that could be booked to offset capital gains."""
     return tax.harvest_scan(user_id())
@@ -237,39 +268,39 @@ def tax_loss_harvesting() -> list[tax.HarvestOpportunity]:
 # --------------------------------------------------------------------- goals
 
 
-@mcp.tool(annotations=READ)
+@_tool("goals", READ)
 def get_goals() -> list[goals.Goal]:
     """List the user's financial goals."""
     return goals.get_goals(user_id())
 
 
-@mcp.tool(annotations=READ)
+@_tool("goals", READ)
 def goal_progress() -> list[goals.GoalProgress]:
     """Progress percentage and on-track status for every goal."""
     return goals.track_progress(user_id())
 
 
-@mcp.tool(annotations=READ)
+@_tool("goals", READ)
 def goal_gaps() -> list[goals.GoalGap]:
     """Shortfall for each goal on its current trajectory."""
     return goals.compute_gap(user_id())
 
 
-@mcp.tool(annotations=READ)
+@_tool("goals", READ)
 def goal_monthly_required(goal_id: str, assumed_return_pct: Pct = 10.0) -> goals.MonthlyRequired:
     """Monthly SIP needed to reach a goal (goal_id from get_goals)."""
     with _user_errors():
         return goals.monthly_required(goal_id, user_id(), _dec(assumed_return_pct))
 
 
-@mcp.tool(annotations=READ)
+@_tool("goals", READ)
 def purchase_goal_impact(goal_id: str, expense_amount: Rupees) -> goals.GoalImpact:
     """How a one-off expense delays a goal (goal_id from get_goals)."""
     with _user_errors():
         return goals.goal_impact(goal_id, user_id(), _dec(expense_amount))
 
 
-@mcp.tool(annotations=CALC)
+@_tool("goals", CALC)
 def plan_new_goal(
     target_amount: Annotated[float, Field(gt=0)],
     years: Annotated[int, Field(ge=1, le=60)],
@@ -282,31 +313,31 @@ def plan_new_goal(
 # --------------------------------------------------------------------- spend
 
 
-@mcp.tool(annotations=READ)
+@_tool("spend", READ)
 def get_transactions(days: Annotated[int, Field(ge=1, le=3650)] = 30) -> list[spend.Transaction]:
     """The user's transactions from the last N days."""
     return spend.get_transactions(user_id(), days)
 
 
-@mcp.tool(annotations=READ)
+@_tool("spend", READ)
 def spend_by_category(month: Annotated[int, Field(ge=1, le=12)], year: Annotated[int, Field(ge=2000, le=2100)]) -> list[spend.CategoryBreakdown]:
     """Spending grouped by category for one month."""
     return spend.category_breakdown(user_id(), month, year)
 
 
-@mcp.tool(annotations=READ)
+@_tool("spend", READ)
 def spending_anomalies() -> list[spend.AnomalyResult]:
     """Transactions that are unusually large for their category."""
     return spend.detect_anomaly(user_id())
 
 
-@mcp.tool(annotations=READ)
+@_tool("spend", READ)
 def find_subscriptions() -> list[spend.Subscription]:
     """Recurring merchants that look like subscriptions, with monthly cost."""
     return spend.subscription_scan(user_id())
 
 
-@mcp.tool(annotations=READ)
+@_tool("spend", READ)
 def lifestyle_creep() -> list[spend.LifestyleCreepResult]:
     """Categories whose trailing 3-month spend rose by more than 20%."""
     return spend.lifestyle_creep(user_id())
@@ -315,7 +346,7 @@ def lifestyle_creep() -> list[spend.LifestyleCreepResult]:
 # ---------------------------------------------------------------- knowledge
 
 
-@mcp.tool(annotations=READ)
+@_tool("docs", READ)
 def search_policy_docs(query: Annotated[str, Field(min_length=2, max_length=500)], n_results: Annotated[int, Field(ge=1, le=10)] = 3) -> list[dict[str, Any]]:
     """Hybrid (BM25 + vector) search over FinOS policy documents. Returns passages with citations."""
     return rag.query_documents(query, n_results)
@@ -324,14 +355,14 @@ def search_policy_docs(query: Annotated[str, Field(min_length=2, max_length=500)
 # ----------------------------------------------------------------- companion
 
 
-@mcp.tool(annotations=READ)
+@_tool("companion", READ)
 def daily_summary() -> dict[str, Any]:
     """Today's and this month's spend, upcoming reminders and habit streaks."""
     with _session() as s:
         return service.daily_summary(s, user_id())
 
 
-@mcp.tool(annotations=WRITE)
+@_tool("companion", WRITE)
 def log_expense(
     amount: Annotated[float, Field(gt=0, le=10_000_000, description="Amount in INR")],
     merchant: Annotated[str, Field(min_length=1, max_length=200)],
@@ -346,7 +377,7 @@ def log_expense(
         return {"id": txn.id, "amount": txn.amount, "merchant": txn.merchant, "category": txn.category, "date": service.as_utc(txn.date).isoformat()}
 
 
-@mcp.tool(annotations=WRITE)
+@_tool("companion", WRITE)
 def create_reminder(
     text: Annotated[str, Field(min_length=1, max_length=500)],
     due_at: Annotated[datetime, Field(description="ISO 8601 due time. Times without an offset are read as local (FINOS_TIMEZONE).")],
@@ -357,14 +388,14 @@ def create_reminder(
         return _reminder_dict(r)
 
 
-@mcp.tool(annotations=READ)
+@_tool("companion", READ)
 def list_reminders(pending_only: bool = True) -> list[dict[str, Any]]:
     """The user's reminders, soonest first."""
     with _session() as s:
         return [_reminder_dict(r) for r in service.list_reminders(s, user_id(), pending_only)]
 
 
-@mcp.tool(annotations=DELETE)
+@_tool("companion", DELETE)
 def cancel_reminder(reminder_id: int) -> dict[str, Any]:
     """Delete one of the user's reminders (reminder_id from list_reminders)."""
     with _session() as s:
@@ -376,7 +407,7 @@ def cancel_reminder(reminder_id: int) -> dict[str, Any]:
         return {"deleted": reminder_id}
 
 
-@mcp.tool(annotations=WRITE)
+@_tool("companion", WRITE)
 def log_habit(name: Annotated[str, Field(min_length=1, max_length=100)]) -> dict[str, Any]:
     """Mark a habit as done today (idempotent) and return its current streak."""
     with _session() as s:
@@ -389,15 +420,113 @@ def _reminder_dict(r: Reminder) -> dict[str, Any]:
     return {"id": r.id, "text": r.text, "due_at": due.isoformat(), "due_local": due.astimezone(LOCAL_TZ).isoformat(), "delivered": r.delivered}
 
 
+# -------------------------------------------------------------------- server
+
+
+def parse_tool_groups(spec: str | Iterable[str] | None) -> tuple[str, ...]:
+    """``"portfolio, spend"`` -> ("portfolio", "spend"). Empty or "all" selects every group."""
+    names = [n.strip().lower() for n in (spec.split(",") if isinstance(spec, str) else spec or [])]
+    names = [n for n in names if n]
+    if not names or "all" in names:
+        return TOOL_GROUPS
+    unknown = sorted(set(names) - set(TOOL_GROUPS))
+    if unknown:
+        raise ValueError(f"Unknown tool group(s): {', '.join(unknown)}. Choose from: {', '.join(TOOL_GROUPS)}")
+    return tuple(g for g in TOOL_GROUPS if g in names)
+
+
+def create_server(
+    groups: str | Iterable[str] | None = None,
+    *,
+    auth: AuthSettings | None = None,
+    token_verifier: FinOSTokenVerifier | None = None,
+) -> MCPServer:
+    selected = parse_tool_groups(groups)
+    server = MCPServer("finos", instructions=INSTRUCTIONS, auth=auth, token_verifier=token_verifier)
+    for group, fn, hints in _REGISTRY:
+        if group in selected:
+            server.add_tool(fn, annotations=hints)
+    return server
+
+
+class FinOSTokenVerifier:
+    """Accepts the HS256 JWTs the FinOS API issues; the token's ``sub`` (user email) is the acting user."""
+
+    def __init__(self, secret: str, algorithm: str = "HS256") -> None:
+        self._secret = secret
+        self._algorithm = algorithm
+
+    async def verify_token(self, token: str) -> AccessToken | None:
+        try:
+            claims = jwt.decode(token, self._secret, algorithms=[self._algorithm], options={"require": ["sub", "exp"]})
+        except jwt.InvalidTokenError:
+            return None
+        sub = claims.get("sub")
+        if not isinstance(sub, str) or not sub:
+            return None
+        return AccessToken(token=token, client_id=sub, subject=sub, scopes=[], expires_at=int(claims["exp"]))
+
+
+DEV_JWT_SECRET = "dev-only-secret-change-in-production"
+
+
+def _is_loopback(host: str) -> bool:
+    if host == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+mcp = create_server()
+
+
 # ---------------------------------------------------------------------- main
 
 
-def main() -> None:
-    """Entry point for ``finos-mcp`` (stdio). stdout carries the protocol, so everything else goes to stderr."""
+def main(argv: list[str] | None = None) -> None:
+    """Entry point for ``finos-mcp``. With stdio, stdout carries the protocol, so everything else goes to stderr."""
+    global _auth_required
+
+    parser = argparse.ArgumentParser(prog="finos-mcp", description="FinOS MCP server")
+    parser.add_argument("--tools", default=os.getenv("FINOS_MCP_TOOLS", ""), help=f"Comma-separated tool groups ({', '.join(TOOL_GROUPS)}); default all")
+    parser.add_argument("--http", action="store_true", help="Serve Streamable HTTP with FinOS JWT auth instead of stdio")
+    parser.add_argument("--host", default=os.getenv("FINOS_MCP_HOST", "127.0.0.1"))
+    parser.add_argument("--port", type=int, default=int(os.getenv("FINOS_MCP_PORT", "8765")))
+    args = parser.parse_args(argv)
+
     logging.basicConfig(level=os.getenv("FINOS_LOG_LEVEL", "WARNING"), stream=sys.stderr)
+    try:
+        groups = parse_tool_groups(args.tools)
+    except ValueError as exc:
+        parser.error(str(exc))
+
     with contextlib.redirect_stdout(sys.stderr):
         db.create_db_and_tables()
-    mcp.run()
+
+    if not args.http:
+        create_server(groups).run()
+        return
+
+    from finos.api.auth import settings as jwt_settings
+
+    if jwt_settings.jwt_secret == DEV_JWT_SECRET:
+        if not _is_loopback(args.host):
+            parser.error("refusing to serve on a non-loopback host with the default JWT secret: set JWT_SECRET (same value as the FinOS API)")
+        logger.warning("Using the default development JWT secret; set JWT_SECRET before exposing this server.")
+
+    public_url = os.getenv("FINOS_MCP_PUBLIC_URL", f"http://{args.host}:{args.port}/mcp")
+    # FinOS JWTs carry no audience claim: the verifier checks signature, expiry and subject itself.
+    auth = AuthSettings(
+        issuer_url=os.getenv("FINOS_API_URL", "http://localhost:8000"),
+        resource_server_url=public_url,
+        validate_token_resource=False,
+    )
+    _auth_required = True
+    server = create_server(groups, auth=auth, token_verifier=FinOSTokenVerifier(jwt_settings.jwt_secret, jwt_settings.algorithm))
+    print(f"FinOS MCP (tools: {', '.join(groups)}) listening on {public_url}", file=sys.stderr)
+    server.run("streamable-http", host=args.host, port=args.port)
 
 
 if __name__ == "__main__":
