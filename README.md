@@ -112,6 +112,43 @@ with a WebAuthn passkey.
 
 Tools use `Decimal` arithmetic and are covered by unit and Hypothesis property-based tests.
 
+## MCP server
+
+`finos-mcp` exposes the toolkit above, plus the companion actions, over the
+[Model Context Protocol](https://modelcontextprotocol.io). Any MCP client (Claude Code, Claude Desktop, Cursor, ...)
+can then answer questions using FinOS's exact numbers.
+
+- **Read (~30 tools):** holdings, XIRR, benchmark, drift and rebalancing; loans, amortisation, payoff order,
+  prepayment and prepay-vs-invest; regime comparison, capital gains, 80C, advance tax and loss harvesting; goals;
+  transactions, category spend, anomalies, subscriptions and lifestyle creep; policy-document search; daily summary.
+- **Write:** `log_expense`, `create_reminder`, `cancel_reminder` and `log_habit`. Expenses are indexed into memory
+  the same way the companion API does it, and reminders are delivered by the worker.
+
+The server reads the same database as the API (`DATABASE_URL`, or the local `finos.db` SQLite file), so no API
+server or login is needed. It acts for one user, set with `FINOS_USER_ID` (default `demo@finos.ai`). Raw SQL
+is not exposed.
+
+```bash
+pip install -e .
+claude mcp add finos --env FINOS_USER_ID=demo@finos.ai --env DATABASE_URL="$DATABASE_URL" -- "$PWD/.venv/bin/finos-mcp"
+```
+
+For Claude Desktop, add the following to `claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "finos": {
+      "command": "/absolute/path/to/FinOS/.venv/bin/finos-mcp",
+      "env": { "FINOS_USER_ID": "demo@finos.ai", "DATABASE_URL": "sqlite:////absolute/path/to/FinOS/finos.db" }
+    }
+  }
+}
+```
+
+Use an absolute `DATABASE_URL`: MCP clients start the server from their own working directory, so the default
+relative `finos.db` would resolve to the wrong place. Try it with `npx @modelcontextprotocol/inspector .venv/bin/finos-mcp`.
+
 ## Security
 
 - WebAuthn passkeys with single-use, 5-minute challenges; HS256 JWTs on every route

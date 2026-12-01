@@ -41,7 +41,7 @@ def get_goals(user_id: str) -> list[Goal]:
                 user_id=row["user_id"],
                 name=row["name"],
                 target_amount=Decimal(str(row["target_amount"])),
-                target_date=date.fromisoformat(td) if td else None,
+                target_date=date.fromisoformat(str(td)[:10]) if td else None,  # str, date or datetime depending on driver
                 current_saved=Decimal(str(row["current_saved"])),
                 monthly_contribution=Decimal(str(row["monthly_contribution"])),
                 priority=int(row["priority"]),
