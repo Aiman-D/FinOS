@@ -1,11 +1,13 @@
-"""Supervisor Agent."""
+"""Supervisor Agent: routes each query to one or more of FinOS's 5 specialist sub-agents."""
 
 import json
 
 from langchain_core.messages import AIMessage, SystemMessage
 from pydantic import BaseModel, Field
 
-from finos.agents.base import AgentState, get_llm
+from finos.agents.base import AgentState, format_context, get_llm
+
+SUB_AGENTS = ["portfolio", "debt", "tax", "goal", "spend"]
 
 
 class RoutingDecision(BaseModel):
@@ -13,12 +15,17 @@ class RoutingDecision(BaseModel):
 
     agents: list[str] = Field(
         description=(
-            "List of sub-agents to route to. Valid options: "
-            "['portfolio', 'debt', 'tax', 'goal', 'spend', 'retirement', 'data_scientist', 'knowledge', 'insurance', 'robo_advisor']. "
-            "If no sub-agent is needed, return empty list."
+            f"Sub-agents to run in parallel. Valid options: {SUB_AGENTS}. "
+            "Return an empty list when no specialist is needed."
         )
     )
-    direct_answer: str | None = Field(description="If no sub-agents are needed, provide the direct answer to the user.")
+    direct_answer: str | None = Field(
+        default=None,
+        description=(
+            "Only for greetings, capability questions or requests that must be refused. "
+            "Leave empty for questions about documents, policies or the user's past conversations."
+        ),
+    )
 
 
 supervisor_llm = get_llm().with_structured_output(RoutingDecision)
@@ -28,30 +35,31 @@ def supervisor_node(state: AgentState) -> dict:
     """Classifies user intent and determines which sub-agents to fire."""
     system_msg = SystemMessage(
         content=(
-            "You are the FinOS Supervisor Agent. Your job is to classify the user's intent "
-            "and route their query to one or more of the specialized sub-agents: "
-            "[portfolio, debt, tax, goal, spend, retirement, data_scientist, knowledge, insurance, robo_advisor].\n\n"
-            "If the user asks about internal policies, uploaded documents, limits, security, or general financial rules, route to 'knowledge'.\n"
-            "If the user needs raw mathematical calculations, CSV analysis, or complex Python execution, route to 'data_scientist'.\n"
-            "If the user asks a general question not requiring sub-agents, provide a direct_answer. "
-            "Otherwise, return the list of agents to fire in parallel."
+            "You are the FinOS Supervisor Agent. Classify the user's intent and route it to one or more specialists:\n"
+            "- portfolio: holdings, allocation, rebalancing, XIRR, benchmark comparison, crypto wallets\n"
+            "- debt: loans, EMIs, credit cards, prepayment and payoff plans\n"
+            "- tax: Indian income tax, regimes, deductions, capital gains, tax-loss harvesting\n"
+            "- goal: savings goals, required SIPs, affordability of big purchases\n"
+            "- spend: transactions, expense categories, recurring payments, spending anomalies\n\n"
+            "Fire several agents when the question spans domains. "
+            "If the question is about policies, uploaded documents or something the user said earlier, return no agents and "
+            "leave direct_answer empty: it will be answered from retrieved context. "
+            "Use direct_answer only for greetings, capability questions, or refusing unsafe requests "
+            "(money transfers, revealing credentials, tax evasion, market predictions)."
         )
     )
 
-    # We only care about the latest human message for routing to prevent infinite loops
-    # Or we can look at the whole conversation.
-    messages = [system_msg] + state.messages
+    context = [SystemMessage(content=format_context(state.memory_context))] if state.memory_context else []
+    decision: RoutingDecision = supervisor_llm.invoke([system_msg] + context + state.messages)
 
-    decision: RoutingDecision = supervisor_llm.invoke(messages)
+    agents = [a.lower().removesuffix("_agent") for a in decision.agents]
+    agents = [a for a in dict.fromkeys(agents) if a in SUB_AGENTS]
+    if not agents:
+        if decision.direct_answer:
+            return {"messages": [AIMessage(content=decision.direct_answer)]}
+        return {"messages": [AIMessage(content=json.dumps({"route_to": ["knowledge_responder"]}), name="supervisor_routing")]}
 
-    if not decision.agents:
-        # Provide direct answer
-        return {"messages": [AIMessage(content=decision.direct_answer or "I couldn't determine how to help with that.")]}
-
-    # We store the routing decision as an AIMessage so the router function can read it
-    # We use a special prefix or just JSON dump it
-    content = json.dumps({"route_to": decision.agents})
-    return {"messages": [AIMessage(content=content, name="supervisor_routing")]}
+    return {"messages": [AIMessage(content=json.dumps({"route_to": agents}), name="supervisor_routing")]}
 
 
 def merger_node(state: AgentState) -> dict:
@@ -61,7 +69,6 @@ def merger_node(state: AgentState) -> dict:
     disclaimer_note = "\n\n*Educational tool only; not SEBI-registered investment advice. All numeric figures are computed deterministically.*"
 
     if state.autopilot_enabled:
-        # Run deterministic Autopilot comparison
         tradeoff = prepay_vs_invest_tradeoff(surplus_amount=100000, loan_interest_rate_pct=8.75)
         autopilot_instruction = (
             f"AUTOPILOT IS ENABLED. Deterministic Tradeoff Analysis:\n"
@@ -88,7 +95,5 @@ def merger_node(state: AgentState) -> dict:
         )
     )
 
-    merger_llm = get_llm()
-    response = merger_llm.invoke([system_msg] + state.messages)
-
+    response = get_llm().invoke([system_msg] + state.messages)
     return {"messages": [response]}

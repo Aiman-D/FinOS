@@ -38,3 +38,19 @@ def test_should_route_to_end_on_direct_answer():
 def test_graph_compilation():
     graph = build_graph()
     assert graph is not None
+
+
+def test_should_route_to_knowledge_responder():
+    state = AgentState(
+        user_id="test_user",
+        messages=[AIMessage(content=json.dumps({"route_to": ["knowledge_responder"]}), name="supervisor_routing")],
+    )
+    assert should_route_to(state) == ["knowledge_responder"]
+
+
+def test_graph_has_exactly_five_specialists():
+    graph = build_graph()
+    nodes = set(graph.get_graph().nodes)
+    specialists = {n for n in nodes if n.endswith("_agent")}
+    assert specialists == {"portfolio_agent", "debt_agent", "tax_agent", "goal_agent", "spend_agent"}
+    assert {"context", "supervisor", "merger", "knowledge_responder"} <= nodes

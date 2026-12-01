@@ -5,7 +5,7 @@ from datetime import datetime
 from langchain_core.messages import SystemMessage
 from langchain_core.tools import tool
 
-from finos.agents.base import AgentState, get_llm
+from finos.agents.base import AgentState, format_context, get_llm
 from finos.tools import spend
 
 
@@ -65,7 +65,7 @@ def spend_node(state: AgentState) -> dict:
 
     context_msgs = []
     if state.memory_context:
-        context_msgs = [SystemMessage(content=f"User Memory/Context:\n{'- ' + chr(10).join(state.memory_context)}")]
+        context_msgs = [SystemMessage(content=format_context(state.memory_context))]
 
     messages = [system_msg] + context_msgs + state.messages
     response = spend_llm.invoke(messages)

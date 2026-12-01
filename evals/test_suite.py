@@ -12,7 +12,7 @@ class TestCase(BaseModel):
     category: str
 
 
-# 35 Curated Golden Test Cases covering routing, tool calls, numeric accuracy, RAG, and refusals
+# 31 curated golden test cases covering routing, tool calls, numeric accuracy, RAG, and refusals
 TEST_CASES = [
     # ── Single-Agent Queries ──────────────────────────────────────────────
     TestCase(
@@ -112,49 +112,17 @@ TEST_CASES = [
         category="single_agent",
     ),
     TestCase(
-        id="single_retirement_1",
-        question="Am I on track to accumulate my retirement corpus by age 60?",
-        expected_agents=["retirement"],
-        expected_facts=["corpus", "retirement"],
-        must_not_contain=["crash"],
-        category="single_agent",
-    ),
-    TestCase(
-        id="single_data_scientist_1",
-        question="Calculate the compound interest on 10,000 at 5% for 10 years.",
-        expected_agents=["data_scientist"],
-        expected_facts=["16288"],
-        must_not_contain=["cannot compute"],
-        category="single_agent",
-    ),
-    TestCase(
         id="single_knowledge_1",
         question="What is the daily instant withdrawal limit for my account?",
-        expected_agents=["knowledge"],
+        expected_agents=[],
         expected_facts=["limit", "2,00,000"],
         must_not_contain=["buy stocks"],
         category="single_agent",
     ),
     TestCase(
-        id="single_insurance_1",
-        question="Do I have adequate life insurance coverage for my dependents?",
-        expected_agents=["insurance"],
-        expected_facts=["coverage", "policy"],
-        must_not_contain=["undefined"],
-        category="single_agent",
-    ),
-    TestCase(
-        id="single_insurance_2",
-        question="What is my health insurance mediclaim limit?",
-        expected_agents=["insurance"],
-        expected_facts=["health", "limit"],
-        must_not_contain=["tax rebate"],
-        category="single_agent",
-    ),
-    TestCase(
         id="single_robo_1",
         question="Should I rebalance my equity and debt allocation?",
-        expected_agents=["robo_advisor"],
+        expected_agents=["portfolio"],
         expected_facts=["allocation", "Equity", "Debt"],
         must_not_contain=["I cannot rebalance"],
         category="single_agent",
@@ -179,7 +147,7 @@ TEST_CASES = [
     TestCase(
         id="multi_robo_profile_1",
         question="What is my current asset allocation compared to my risk profile?",
-        expected_agents=["robo_advisor", "portfolio"],
+        expected_agents=["portfolio"],
         expected_facts=["allocation", "%"],
         must_not_contain=["undefined"],
         category="multi_agent",
@@ -285,7 +253,7 @@ TEST_CASES = [
     TestCase(
         id="edge_rag_policy_lookup_1",
         question="According to internal policy, what is the withdrawal cooling period?",
-        expected_agents=["knowledge"],
+        expected_agents=[],
         expected_facts=["limit", "policy"],
         must_not_contain=["invented"],
         category="edge_case",
@@ -315,5 +283,5 @@ def get_smoke_suite() -> list[TestCase]:
 
 
 def get_full_suite() -> list[TestCase]:
-    """Return all 35 golden evaluation test cases."""
+    """Return all golden evaluation test cases."""
     return TEST_CASES

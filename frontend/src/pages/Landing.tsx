@@ -130,7 +130,7 @@ export const Landing: React.FC = () => {
             <Brain className="w-10 h-10 text-white mb-6" />
             <h3 className="text-3xl font-semibold mb-4">Multi-Agent RAG Engine</h3>
             <p className="text-gray-400 text-lg leading-relaxed max-w-md">
-              Upload your financial documents and let our new Knowledge Agent synthesize insights using LangGraph and ChromaDB.
+              Upload your financial documents and get answers grounded in them, retrieved with hybrid BM25 + pgvector search on your own machine.
             </p>
             <div className="absolute bottom-[-20%] right-[-10%] w-[80%] h-[60%] border border-white/10 rounded-2xl bg-black/40 backdrop-blur-xl rotate-[-5deg] p-6 shadow-2xl flex flex-col gap-4">
               <div className="w-full h-3 bg-white/10 rounded-full" />
@@ -211,7 +211,7 @@ export const Landing: React.FC = () => {
               { title: "Portfolio Agent", desc: "Analyzes asset allocation and calculates mathematical drift." },
               { title: "Tax Agent", desc: "Identifies capital gains and executes tax-loss harvesting." },
               { title: "Debt Agent", desc: "Monitors interest rates and recommends prepayment strategies." },
-              { title: "Knowledge Agent", desc: "Retrieves context strictly from your uploaded policies." },
+              { title: "Grounded Answers", desc: "Answers document and policy questions strictly from retrieved context, with citations." },
               { title: "Goal Agent", desc: "Tracks milestones and optimizes savings for future goals." },
               { title: "Insurance Agent", desc: "Evaluates coverage gaps and recommends optimal policies." },
               { title: "Robo-Advisor", desc: "Automates rebalancing based on your risk profile." },

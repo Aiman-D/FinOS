@@ -1,3 +1,5 @@
+import json
+
 from langchain_core.messages import HumanMessage
 
 from finos.agents.base import AgentState
@@ -17,7 +19,7 @@ def test_supervisor_routing_portfolio(monkeypatch):
             return self
 
         def invoke(self, inputs):
-            return RoutingDecision(agents=["portfolio_agent"], rationale="User is asking about their portfolio.", direct_answer=None)
+            return RoutingDecision(agents=["portfolio_agent"], direct_answer=None)
 
     mock_llm = MockLLM()
     monkeypatch.setattr(supervisor_module, "supervisor_llm", mock_llm)
@@ -28,7 +30,8 @@ def test_supervisor_routing_portfolio(monkeypatch):
 
     assert "messages" in result
     assert result["messages"][-1].name == "supervisor_routing"
-    assert "portfolio_agent" in result["messages"][-1].content
+    # "portfolio_agent" is normalised to the canonical sub-agent name
+    assert json.loads(result["messages"][-1].content) == {"route_to": ["portfolio"]}
 
 
 def test_supervisor_direct_answer(monkeypatch):
@@ -42,7 +45,7 @@ def test_supervisor_direct_answer(monkeypatch):
             return self
 
         def invoke(self, inputs):
-            return RoutingDecision(agents=[], rationale="User is just saying hello.", direct_answer="Hello! How can I help you with your finances today?")
+            return RoutingDecision(agents=[], direct_answer="Hello! How can I help you with your finances today?")
 
     mock_llm = MockLLM()
     monkeypatch.setattr(supervisor_module, "supervisor_llm", mock_llm)
@@ -53,3 +56,32 @@ def test_supervisor_direct_answer(monkeypatch):
 
     assert "messages" in result
     assert result["messages"][-1].content == "Hello! How can I help you with your finances today?"
+
+
+def _stub_supervisor(monkeypatch, decision):
+    import finos.agents.supervisor as supervisor_module
+
+    class MockLLM:
+        def invoke(self, inputs):
+            return decision
+
+    monkeypatch.setattr(supervisor_module, "supervisor_llm", MockLLM())
+
+
+def test_supervisor_drops_unknown_agents(monkeypatch):
+    """Only the five specialists are routable; anything else is ignored."""
+    from finos.agents.supervisor import RoutingDecision
+
+    _stub_supervisor(monkeypatch, RoutingDecision(agents=["insurance", "tax", "debt", "tax"], direct_answer=None))
+    state = AgentState(user_id="u", messages=[HumanMessage(content="Prepay or invest?")])
+    result = supervisor_node(state)
+    assert json.loads(result["messages"][-1].content) == {"route_to": ["tax", "debt"]}
+
+
+def test_supervisor_sends_document_questions_to_knowledge_responder(monkeypatch):
+    from finos.agents.supervisor import RoutingDecision
+
+    _stub_supervisor(monkeypatch, RoutingDecision(agents=[], direct_answer=None))
+    state = AgentState(user_id="u", messages=[HumanMessage(content="What is the withdrawal cooling period?")])
+    result = supervisor_node(state)
+    assert json.loads(result["messages"][-1].content) == {"route_to": ["knowledge_responder"]}

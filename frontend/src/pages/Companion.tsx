@@ -95,8 +95,7 @@ const AGENTS = [
   { id: 'tax', name: 'Tax Agent' },
   { id: 'debt', name: 'Debt Agent' },
   { id: 'goal', name: 'Goal Agent' },
-  { id: 'insurance', name: 'Insurance Agent' },
-  { id: 'robo', name: 'Robo-Advisor Agent' }
+  { id: 'spend', name: 'Spend Agent' }
 ];
 
 export const Companion: React.FC = () => {

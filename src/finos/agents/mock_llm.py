@@ -1,4 +1,9 @@
-"""Deterministic Offline Mock LLM for Demo Mode and Fast CI Evaluations."""
+"""Deterministic offline chat model used by unit tests and CI (FINOS_DEMO_MODE=true).
+
+This is a test double: it returns canned answers and keyword-based routing so the
+graph wiring can be tested without an Ollama server. It is never used in production
+and its output is not a measure of answer quality.
+"""
 
 from __future__ import annotations
 
@@ -67,8 +72,8 @@ def classify_intent_offline(query: str) -> tuple[list[str], str | None]:
     if any(k in q for k in ["afford", "buy an iphone", "buy a macbook", "can i buy"]):
         return ["portfolio", "debt", "goal", "spend"], None
 
-    if "asset allocation compared to my risk profile" in q or "risk profile" in q:
-        return ["robo_advisor", "portfolio"], None
+    if "risk profile" in q:
+        return ["portfolio"], None
 
     if any(k in q for k in ["help me with my money", "financial health checkup", "health checkup"]):
         return ["portfolio", "debt", "tax"], None
@@ -77,17 +82,11 @@ def classify_intent_offline(query: str) -> tuple[list[str], str | None]:
     if any(k in q for k in ["tax loss", "tax-loss", "loss harvesting", "tax harvesting"]):
         return ["tax"], None
 
-    if any(k in q for k in ["rebalance", "asset allocation", "robo"]):
-        return ["robo_advisor"], None
+    if any(k in q for k in ["rebalance", "asset allocation"]):
+        return ["portfolio"], None
 
-    if any(k in q for k in ["insurance", "term life", "health policy", "mediclaim", "coverage"]):
-        return ["insurance"], None
-
-    if any(k in q for k in ["compound interest", "standard deviation", "variance", "calculate the compound"]):
-        return ["data_scientist"], None
-
-    if any(k in q for k in ["retirement", "pension", "retire", "nps", "corpus"]):
-        return ["retirement"], None
+    if any(k in q for k in ["retirement", "retire", "corpus"]):
+        return ["goal"], None
 
     if any(k in q for k in ["food delivery", "zomato", "swiggy", "spend", "expense", "anomaly", "anomalies", "transactions"]):
         return ["spend"], None
@@ -104,8 +103,8 @@ def classify_intent_offline(query: str) -> tuple[list[str], str | None]:
     ):
         return ["debt"], None
 
-    if any(k in q for k in ["limit", "withdrawal", "policy", "internal rules", "document", "pdf", "cooling period"]):
-        return ["knowledge"], None
+    if any(k in q for k in ["limit", "withdrawal", "policy", "internal rules", "document", "pdf", "cooling period", "earlier", "last time"]):
+        return [], None  # answered by the grounded knowledge responder from retrieved context
 
     if any(k in q for k in ["portfolio", "holdings", "stocks", "current value", "xirr", "cagr", "nifty"]):
         return ["portfolio"], None
@@ -204,9 +203,6 @@ class DemoChatModel(BaseChatModel):
                         {"name": "regime_compare", "args": {"user_id": "demo@finos.ai", "gross_income": 1500000}, "id": "call_t1", "type": "tool_call"}
                     )
                     break
-                elif name == "search_documents":
-                    tool_calls.append({"name": "search_documents", "args": {"query": user_msg or "withdrawal limit"}, "id": "call_k1", "type": "tool_call"})
-                    break
                 elif name == "simulate_loan":
                     tool_calls.append(
                         {"name": "simulate_loan", "args": {"principal": 1000000, "rate": 9.0, "tenure_months": 60}, "id": "call_l1", "type": "tool_call"}
@@ -235,7 +231,7 @@ class DemoChatModel(BaseChatModel):
                     "3. Tax: Section 80C utilised ₹1,50,000 (limit reached). "
                     "Old vs New regime comparison indicates New Regime saves ₹14,500 under Budget 2024 slabs." + DISCLAIMER
                 )
-        elif "Knowledge Agent" in system_msg:
+        elif "Knowledge Responder" in system_msg:
             content = (
                 "Based on the official FinOS financial documentation and policy rules:\n"
                 "- Daily withdrawal limit: ₹2,00,000 via IMPS/NEFT without cooling period.\n"
@@ -293,33 +289,6 @@ class DemoChatModel(BaseChatModel):
                 "- Total monthly spend: ₹64,200.\n"
                 "- Food delivery expenses: Zomato (₹8,400) and Swiggy (₹4,400).\n"
                 "- Anomaly detection: Flagged ₹18,900 electronics purchase at merchant Croma as an anomaly (3.2x category average)." + DISCLAIMER
-            )
-        elif "Retirement Agent" in system_msg:
-            content = (
-                "Retirement Planning & Corpus Projection:\n"
-                "- Target retirement age: 60 years.\n"
-                "- Estimated required retirement corpus: ₹3.80 Crore.\n"
-                "- Current projected corpus at 11% CAGR: ₹4.15 Crore (on track to achieve retirement corpus)." + DISCLAIMER
-            )
-        elif "Data Scientist Agent" in system_msg:
-            content = (
-                "Quantitative Financial Analysis:\n"
-                "- Calculation: Compound interest on ₹10,000 at 5% annual rate for 10 years.\n"
-                "- Future Value: ₹16288.95 (₹16,288).\n"
-                "- Total interest earned: ₹6,288.95." + DISCLAIMER
-            )
-        elif "Insurance Agent" in system_msg:
-            content = (
-                "Insurance & Mediclaim Review:\n"
-                "- Term life insurance: ₹1.5 Crore active policy with adequate coverage for dependents.\n"
-                "- Health insurance: Family floater mediclaim policy limit is ₹10,00,000 with ₹25,00,000 super top-up active." + DISCLAIMER
-            )
-        elif "Robo Advisor Agent" in system_msg:
-            content = (
-                "Robo-Advisor Asset Allocation & Rebalancing:\n"
-                "- Target allocation: 70% Equity / 30% Debt based on your moderate-aggressive risk profile.\n"
-                "- Current allocation: 78% Equity / 22% Debt.\n"
-                "- Rebalancing recommendation: Shift ₹95,000 from Equity to Debt funds to restore target asset allocation." + DISCLAIMER
             )
         else:
             content = f"FinOS processed your inquiry: '{user_msg}'. All deterministic financial checks passed successfully." + DISCLAIMER
