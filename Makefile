@@ -48,12 +48,12 @@ seed:
 eval:
 	PYTHONPATH=.:src FINOS_DEMO_MODE=true $(BIN)/python evals/runner.py --smoke
 
-eval-full:
-	PYTHONPATH=.:src FINOS_DEMO_MODE=true $(BIN)/python evals/runner.py --full
+eval-full:  ## real evaluation against local Ollama
+	PYTHONPATH=.:src FINOS_DEMO_MODE=false $(BIN)/python evals/runner.py --full
 
 demo: seed
-	@echo "Starting FinOS in offline demo mode (no API key required)..."
-	FINOS_DEMO_MODE=true $(MAKE) dev
+	@echo "Starting FinOS against local Ollama (run: ollama pull llama3.1 nomic-embed-text)..."
+	$(MAKE) dev
 
 docker-up:
 	docker compose up -d --build

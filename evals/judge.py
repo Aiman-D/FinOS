@@ -89,17 +89,20 @@ def evaluate_offline(test_case: TestCase, actual_answer: str, actual_agents_fire
 
 def evaluate_run(test_case: TestCase, actual_answer: str, actual_agents_fired: list[str]) -> EvalResult:
     """Evaluate agent output using LLM-as-a-judge with deterministic offline fallback."""
-    groq_api_key = os.getenv("GROQ_API_KEY", "").strip()
     demo_mode = os.getenv("FINOS_DEMO_MODE", "").lower() in ("true", "1", "yes")
 
-    if demo_mode or not groq_api_key or groq_api_key == "mock":
+    if demo_mode:
         return evaluate_offline(test_case, actual_answer, actual_agents_fired)
 
     try:
         from langchain_core.prompts import ChatPromptTemplate
-        from langchain_groq import ChatGroq
+        from langchain_ollama import ChatOllama
 
-        llm = ChatGroq(model=os.getenv("JUDGE_MODEL", "llama-3.1-8b-instant"), temperature=0)
+        llm = ChatOllama(
+            model=os.getenv("JUDGE_MODEL", os.getenv("OLLAMA_MODEL", "llama3.1")),
+            base_url=os.getenv("OLLAMA_BASE_URL", "http://localhost:11434"),
+            temperature=0,
+        )
         judge_llm = llm.with_structured_output(EvalResult)
 
         prompt = ChatPromptTemplate.from_messages(

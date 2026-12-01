@@ -1,135 +1,128 @@
-"""Memory Agent for FinOS.
+"""Long-term memory for FinOS, stored in PostgreSQL/pgvector.
 
-Manages storing and retrieving user preferences, goals, and context using pgvector on RDS.
+Three kinds of rows live in ``user_memory``:
+
+* conversational memory – each question/answer turn, so later questions can refer back
+* explicit facts        – goals, preferences and decisions the user states
+* financial records     – transactions, holdings, loans and goals rendered as text and
+                          embedded, so retrieval can ground answers in the user's own data
+
+Embeddings come from the local Ollama server; nothing leaves the deployment.
 """
 
-import os
-from datetime import UTC, datetime
+from __future__ import annotations
 
-import psycopg2
-from pgvector.psycopg2 import register_vector
+import logging
+from datetime import datetime
+
 from pydantic import BaseModel, Field
+
+from finos.db import vector_store
+from finos.tools.embeddings import embed_documents, embed_query
+
+logger = logging.getLogger("finos.memory")
 
 
 class MemoryRecord(BaseModel):
     id: str | None = None
     user_id: str
     content: str
-    memory_type: str = Field(description="e.g. 'goal', 'preference', 'decision', 'context'")
+    memory_type: str = Field(description="e.g. 'conversation', 'goal', 'preference', 'decision', 'financial_record'")
     created_at: datetime | None = None
     last_accessed: datetime | None = None
     similarity_score: float | None = None
 
 
-def get_pg_connection():
-    """Get a connection to the RDS Postgres database."""
-    database_url = os.getenv("DATABASE_URL")
-    if database_url:
-        conn = psycopg2.connect(database_url)
-    else:
-        conn = psycopg2.connect(
-            host=os.getenv("RDS_HOST", "localhost"),
-            database=os.getenv("RDS_DB", "finos"),
-            user=os.getenv("RDS_USER", "postgres"),
-            password=os.getenv("RDS_PASSWORD", "postgres"),
-            port=os.getenv("RDS_PORT", "5432"),
-        )
-    register_vector(conn)
-    return conn
-
-
-_embedding_model = None
-
-
-def _get_embedding_model():
-    global _embedding_model
-    if _embedding_model is None:
-        from sentence_transformers import SentenceTransformer
-
-        # all-MiniLM-L6-v2 outputs 384 dimensions
-        _embedding_model = SentenceTransformer("all-MiniLM-L6-v2")
-    return _embedding_model
-
-
-def _generate_embedding(text: str) -> list[float]:
-    """Generate a vector embedding for the text.
-
-    Uses sentence-transformers locally instead of a mocked vector.
-    """
-    model = _get_embedding_model()
-    return model.encode(text).tolist()
-
-
-def store_memory(user_id: str, content: str, memory_type: str) -> bool:
-    """Store a new piece of memory for a user in the pgvector database."""
-    embedding = _generate_embedding(content)
-
+def store_memory(user_id: str, content: str, memory_type: str, source_key: str | None = None) -> bool:
+    """Embed and persist one memory. Returns False (and logs) if pgvector is unavailable."""
+    if not vector_store.pgvector_enabled():
+        return False
     try:
-        with get_pg_connection() as conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    """
-                    INSERT INTO user_memory (user_id, content, embedding, memory_type, created_at, last_accessed)
-                    VALUES (%s, %s, %s, %s, %s, %s)
-                    """,
-                    (user_id, content, embedding, memory_type, datetime.now(UTC), datetime.now(UTC)),
-                )
-            conn.commit()
+        vector_store.upsert_memory(user_id, content, memory_type, embed_query(content), source_key)
         return True
     except Exception as exc:
-        # Log the error in a real system
-        print(f"Failed to store memory: {exc}")
+        logger.warning("Failed to store memory for %s: %s", user_id, exc)
         return False
 
 
 def retrieve_context(user_id: str, query: str, limit: int = 5) -> list[MemoryRecord]:
-    """Retrieve relevant memory context for a given query using pgvector similarity search."""
-    query_embedding = _generate_embedding(query)
-
+    """Top-k memories for ``user_id`` by cosine similarity to ``query``."""
+    if not vector_store.pgvector_enabled():
+        return []
     try:
-        with get_pg_connection() as conn:
-            with conn.cursor() as cur:
-                # <=> is cosine distance in pgvector. We sort by it ascending.
-                cur.execute(
-                    """
-                    SELECT id, user_id, content, memory_type, created_at, last_accessed, 1 - (embedding <=> %s) AS similarity
-                    FROM user_memory
-                    WHERE user_id = %s
-                    ORDER BY embedding <=> %s
-                    LIMIT %s
-                    """,
-                    (query_embedding, user_id, query_embedding, limit),
-                )
+        rows = vector_store.search_memory(user_id, embed_query(query), limit)
+    except Exception as exc:
+        logger.warning("Failed to retrieve memory for %s: %s", user_id, exc)
+        return []
 
-                records = cur.fetchall()
+    return [
+        MemoryRecord(
+            id=str(r[0]),
+            user_id=r[1],
+            content=r[2],
+            memory_type=r[3],
+            created_at=r[4],
+            last_accessed=r[5],
+            similarity_score=float(r[6]),
+        )
+        for r in rows
+    ]
 
-                # Update last_accessed for the retrieved records
-                if records:
-                    record_ids = [r[0] for r in records]
-                    cur.execute(
-                        """
-                        UPDATE user_memory
-                        SET last_accessed = %s
-                        WHERE id = ANY(%s)
-                        """,
-                        (datetime.now(UTC), record_ids),
-                    )
-                conn.commit()
 
-        memories = []
-        for row in records:
-            memories.append(
-                MemoryRecord(
-                    id=str(row[0]),
-                    user_id=row[1],
-                    content=row[2],
-                    memory_type=row[3],
-                    created_at=row[4],
-                    last_accessed=row[5],
-                    similarity_score=float(row[6]),
+def remember_turn(user_id: str, question: str, answer: str) -> bool:
+    """Persist a completed Q/A turn as conversational memory."""
+    answer = answer.strip()
+    if not answer:
+        return False
+    return store_memory(user_id, f"User asked: {question}\nFinOS answered: {answer[:800]}", "conversation")
+
+
+def _financial_record_texts(user_id: str) -> list[tuple[str, str]]:
+    """Render the user's financial rows as (source_key, text) pairs for embedding."""
+    from sqlmodel import Session, select
+
+    from finos.db.engine import engine
+    from finos.db.models import Goal, Holding, Loan, Transaction
+
+    out: list[tuple[str, str]] = []
+    with Session(engine) as s:
+        for t in s.exec(select(Transaction).where(Transaction.user_id == user_id)):
+            flag = " (flagged as anomalous)" if t.is_anomaly else ""
+            recur = " recurring" if t.is_recurring else ""
+            out.append((f"txn:{t.id}", f"On {t.date:%d %b %Y} spent ₹{t.amount:,.2f} at {t.merchant} [{t.category}]{recur}{flag}."))
+        for h in s.exec(select(Holding).where(Holding.user_id == user_id)):
+            out.append(
+                (
+                    f"holding:{h.id}",
+                    f"Holds {h.quantity:g} {h.ticker} on {h.exchange}, avg cost ₹{h.avg_cost:,.2f}, "
+                    f"current ₹{h.current_price:,.2f}, unrealised P&L ₹{h.unrealised_pnl:,.2f}.",
                 )
             )
-        return memories
-    except Exception as exc:
-        print(f"Failed to retrieve memory: {exc}")
-        return []
+        for loan in s.exec(select(Loan).where(Loan.user_id == user_id)):
+            out.append(
+                (
+                    f"loan:{loan.id}",
+                    f"Loan from {loan.lender}: balance ₹{loan.balance:,.2f} at {loan.rate}% with EMI ₹{loan.emi:,.2f}, next due {loan.next_due:%d %b %Y}.",
+                )
+            )
+        for g in s.exec(select(Goal).where(Goal.user_id == user_id)):
+            out.append(
+                (
+                    f"goal:{g.id}",
+                    f"Goal '{g.name}': ₹{g.current_amount:,.2f} saved of ₹{g.target_amount:,.2f}, target date {g.target_date:%b %Y}.",
+                )
+            )
+    return out
+
+
+def index_financial_records(user_id: str) -> int:
+    """(Re)index a user's financial records into pgvector. Idempotent via source_key upserts."""
+    if not vector_store.pgvector_enabled():
+        return 0
+    records = _financial_record_texts(user_id)
+    if not records:
+        return 0
+    vectors = embed_documents([text for _, text in records])
+    for (key, text), vec in zip(records, vectors, strict=True):
+        vector_store.upsert_memory(user_id, text, "financial_record", vec, source_key=key)
+    return len(records)

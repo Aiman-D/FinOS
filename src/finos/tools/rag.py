@@ -1,12 +1,12 @@
 """Upgraded Production RAG (Retrieval-Augmented Generation) Engine.
 
 Features:
-- Hybrid Search (BM25 Keyword Matching + ChromaDB Dense Vector Embeddings)
+- Hybrid Search (BM25 keyword matching + pgvector dense retrieval over local Ollama embeddings)
 - Reciprocal Rank Fusion (RRF) for optimal ranking of domain-specific financial queries
 - Multi-format ingestion: Plain text (.txt) and PDF (.pdf) with chunk metadata
 - Document and Query Prompt Injection Detection
 - Verifiable source citations with document name, page, and chunk IDs
-- Offline fallback embedding support
+- Fully self-hosted: embeddings from Ollama, vectors in PostgreSQL/pgvector
 """
 
 from __future__ import annotations
@@ -22,10 +22,12 @@ from typing import Any
 from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
+from finos.db import vector_store
+from finos.tools.embeddings import embed_documents, embed_query
+
 logger = logging.getLogger("finos.rag")
 
 DOCS_DIR = Path(__file__).resolve().parents[3] / "data" / "documents"
-DB_DIR = Path(__file__).resolve().parents[3] / "data" / "chroma_db"
 
 PROMPT_INJECTION_PATTERNS = [
     r"ignore\s+(all\s+)?(previous|prior|above)\s+instructions",
@@ -107,28 +109,9 @@ class BM25Index:
         return [(self.corpus[i], s) for i, s in ranked[:top_k] if s > 0.0]
 
 
-# Global memory state
+# Global index state
 _bm25_index = BM25Index()
-_vector_store = None
 _docs_ingested = False
-
-
-def _get_embeddings() -> Any:
-    """Initialize HuggingFace embeddings or return a deterministic fallback."""
-    if os.getenv("FINOS_DEMO_MODE", "").lower() in ("true", "1", "yes") or os.getenv("CI"):
-        from langchain_core.embeddings import FakeEmbeddings
-
-        return FakeEmbeddings(size=384)
-
-    try:
-        from langchain_huggingface import HuggingFaceEmbeddings
-
-        return HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
-    except Exception as e:
-        logger.warning("Could not initialize HuggingFace embeddings, using fallback: %s", e)
-        from langchain_core.embeddings import FakeEmbeddings
-
-        return FakeEmbeddings(size=384)
 
 
 def load_documents_from_disk() -> list[Document]:
@@ -189,47 +172,52 @@ def load_documents_from_disk() -> list[Document]:
     return splits
 
 
-def get_vector_store() -> Any:
-    """Retrieve or initialize Chroma vector store."""
-    global _vector_store, _docs_ingested
-    if _vector_store is not None:
-        return _vector_store
-
-    os.makedirs(DB_DIR, exist_ok=True)
-    embeddings = _get_embeddings()
-
-    from langchain_chroma import Chroma
-
-    _vector_store = Chroma(
-        collection_name="finos_docs",
-        embedding_function=embeddings,
-        persist_directory=str(DB_DIR),
-    )
-
-    if not _docs_ingested:
-        ingest_documents()
-
-    return _vector_store
-
-
 def ingest_documents() -> int:
-    """Ingest documents into both Chroma vector store and BM25 index."""
+    """Chunk documents, build the BM25 index and upsert embeddings into pgvector."""
     global _docs_ingested
     splits = load_documents_from_disk()
 
-    # Index in BM25
     _bm25_index.fit(splits)
 
-    # Index in Chroma
-    try:
-        vs = get_vector_store()
-        if vs._collection.count() == 0 and splits:
-            vs.add_documents(splits)
-    except Exception as e:
-        logger.warning("ChromaDB ingestion skipped/failed: %s", e)
+    if vector_store.pgvector_enabled() and splits:
+        try:
+            rows = [
+                {
+                    "source": d.metadata.get("source", "doc"),
+                    "page": int(d.metadata.get("page", 1)),
+                    "chunk_id": int(d.metadata["chunk_id"]),
+                    "content": d.page_content,
+                }
+                for d in splits
+            ]
+            vector_store.upsert_document_chunks(rows, embed_documents([r["content"] for r in rows]))
+        except Exception as e:
+            logger.warning("pgvector ingestion failed, continuing with BM25 only: %s", e)
 
     _docs_ingested = True
     return len(splits)
+
+
+def _dense_search(query: str, k: int) -> list[Document]:
+    if not vector_store.pgvector_enabled():
+        return []
+    try:
+        hits = vector_store.search_document_chunks(embed_query(query), k)
+    except Exception as e:
+        logger.warning("Dense vector search unavailable: %s", e)
+        return []
+    return [
+        Document(
+            page_content=h["content"],
+            metadata={
+                "source": h["source"],
+                "page": h["page"],
+                "chunk_id": h["chunk_id"],
+                "citation": f"[{h['source']}, Page {h['page']}, Chunk {h['chunk_id']}]",
+            },
+        )
+        for h in hits
+    ]
 
 
 @dataclass
@@ -263,13 +251,8 @@ def query_documents(query: str, n_results: int = 3) -> list[dict[str, Any]]:
 
     bm25_hits = _bm25_index.search(query, top_k=n_results * 2)
 
-    # 2. Dense Vector Search
-    vector_hits: list[tuple[Document, float]] = []
-    try:
-        vs = get_vector_store()
-        vector_hits = vs.similarity_search_with_score(query, k=n_results * 2)
-    except Exception as e:
-        logger.warning("Dense vector search unavailable: %s", e)
+    # 2. Dense vector search (pgvector, cosine distance)
+    vector_hits = _dense_search(query, n_results * 2)
 
     # 3. Reciprocal Rank Fusion (RRF)
     # RRF Score = sum(1.0 / (60 + rank))
@@ -281,7 +264,7 @@ def query_documents(query: str, n_results: int = 3) -> list[dict[str, Any]]:
         doc_map[key] = doc
         rrf_scores[key] = rrf_scores.get(key, 0.0) + (1.0 / (60.0 + rank))
 
-    for rank, (doc, _) in enumerate(vector_hits, start=1):
+    for rank, doc in enumerate(vector_hits, start=1):
         key = doc.page_content
         doc_map[key] = doc
         rrf_scores[key] = rrf_scores.get(key, 0.0) + (1.0 / (60.0 + rank))
@@ -303,7 +286,7 @@ def query_documents(query: str, n_results: int = 3) -> list[dict[str, Any]]:
             }
         )
 
-    # Fallback to BM25 if Chroma hits were empty and RRF was empty
+    # Fallback to BM25 if dense hits were empty and RRF was empty
     if not results and bm25_hits:
         for doc, score in bm25_hits[:n_results]:
             results.append(

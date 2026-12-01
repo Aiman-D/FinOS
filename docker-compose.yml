@@ -9,8 +9,12 @@ services:
       - "8000:8000"
     environment:
       - DATABASE_URL=postgresql://user:password@postgres:5432/finos
-      - GROQ_API_KEY=${GROQ_API_KEY:-mock}
-      - FINOS_DEMO_MODE=${FINOS_DEMO_MODE:-true}
+      - OLLAMA_BASE_URL=http://ollama:11434
+      - OLLAMA_MODEL=${OLLAMA_MODEL:-llama3.1}
+      - OLLAMA_EMBED_MODEL=${OLLAMA_EMBED_MODEL:-nomic-embed-text}
+      - FINOS_DEMO_MODE=${FINOS_DEMO_MODE:-false}
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
+      - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID:-}
       - REDIS_URL=redis://redis:6379/0
       - PYTHONPATH=/app/src
     depends_on:
@@ -18,6 +22,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      ollama-init:
+        condition: service_completed_successfully
     networks:
       - finos_network
 
@@ -28,8 +34,12 @@ services:
     command: python src/finos/worker.py
     environment:
       - DATABASE_URL=postgresql://user:password@postgres:5432/finos
-      - GROQ_API_KEY=${GROQ_API_KEY:-mock}
-      - FINOS_DEMO_MODE=${FINOS_DEMO_MODE:-true}
+      - OLLAMA_BASE_URL=http://ollama:11434
+      - OLLAMA_MODEL=${OLLAMA_MODEL:-llama3.1}
+      - OLLAMA_EMBED_MODEL=${OLLAMA_EMBED_MODEL:-nomic-embed-text}
+      - FINOS_DEMO_MODE=${FINOS_DEMO_MODE:-false}
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
+      - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID:-}
       - REDIS_URL=redis://redis:6379/0
       - PYTHONPATH=/app/src
     depends_on:
@@ -48,6 +58,49 @@ services:
       - "5173:80"
     depends_on:
       - backend
+    networks:
+      - finos_network
+
+  telegram-bot:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    command: python -m finos.clients.telegram_bot
+    profiles: ["telegram"]
+    environment:
+      - FINOS_API_URL=http://backend:8000
+      - FINOS_API_TOKEN=${FINOS_API_TOKEN:-}
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
+      - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID:-}
+      - PYTHONPATH=/app/src
+    depends_on:
+      - backend
+    networks:
+      - finos_network
+
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_models:/root/.ollama
+    networks:
+      - finos_network
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # Pulls the chat + embedding models once; later starts are instant.
+  ollama-init:
+    image: ollama/ollama:latest
+    entrypoint: ["/bin/sh", "-c", "ollama pull ${OLLAMA_MODEL:-llama3.1} && ollama pull ${OLLAMA_EMBED_MODEL:-nomic-embed-text}"]
+    environment:
+      - OLLAMA_HOST=http://ollama:11434
+    depends_on:
+      ollama:
+        condition: service_healthy
     networks:
       - finos_network
 
@@ -87,3 +140,4 @@ networks:
 
 volumes:
   postgres_data:
+  ollama_models:

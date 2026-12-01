@@ -91,6 +91,11 @@ def load_data():
         session.commit()
     print("Database mock data loaded successfully.")
 
+    # Embed the loaded records into pgvector so agents can retrieve them (no-op without Postgres)
+    from finos.agents.memory import index_financial_records
+
+    print(f"Indexed {index_financial_records(user_id)} financial records into pgvector memory.")
+
 
 if __name__ == "__main__":
     load_data()

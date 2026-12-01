@@ -70,12 +70,20 @@ def test_query_documents_hybrid():
     assert results[0]["score"] > 0.0
 
 
-def test_get_embeddings_fallback(monkeypatch):
-    from finos.tools.rag import _get_embeddings
+def test_offline_embeddings_are_deterministic(monkeypatch):
+    from finos.tools import embeddings
 
     monkeypatch.setenv("FINOS_DEMO_MODE", "true")
-    emb = _get_embeddings()
-    assert emb is not None
-    vectors = emb.embed_documents(["test text"])
-    assert len(vectors) == 1
-    assert len(vectors[0]) == 384
+    embeddings.get_embeddings.cache_clear()
+    a = embeddings.embed_query("withdrawal limit")
+    b = embeddings.embed_query("withdrawal limit")
+    assert len(a) == embeddings.EMBED_DIM
+    assert a == b
+    embeddings.get_embeddings.cache_clear()
+
+
+def test_dense_search_skipped_without_postgres(monkeypatch):
+    from finos.tools import rag
+
+    monkeypatch.setenv("DATABASE_URL", "sqlite:///test.db")
+    assert rag._dense_search("anything", 3) == []
