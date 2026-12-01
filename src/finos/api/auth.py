@@ -296,3 +296,19 @@ async def verify_authentication(user_id: str, request: Request, session: Annotat
 
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
+
+
+class DeviceTokenRequest(BaseModel):
+    device_name: str
+    days_valid: int = 90
+
+
+@router.post("/device-token", response_model=Token)
+async def issue_device_token(req: DeviceTokenRequest, current_user: Annotated[str, Depends(get_current_user)]):
+    """Issue a long-lived token for a personal device client (Apple Watch app, Telegram bot).
+
+    Must be called with an existing session token, so only a signed-in user can mint one.
+    """
+    days = max(1, min(req.days_valid, 365))
+    token = create_access_token({"sub": current_user, "device": req.device_name[:64]}, expires_delta=timedelta(days=days))
+    return {"access_token": token, "token_type": "bearer"}

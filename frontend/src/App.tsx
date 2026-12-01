@@ -36,6 +36,11 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => {
             <span className="hidden md:block">Dashboard</span>
           </a>
 
+          <a href="/day" className="p-3 text-sm font-medium text-secondaryText hover:text-white hover:bg-[#1a1a1a] rounded-lg transition-colors flex items-center gap-3">
+            <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+            <span className="hidden md:block">My Day</span>
+          </a>
+
           <a href="/evals" className="p-3 text-sm font-medium text-secondaryText hover:text-white hover:bg-[#1a1a1a] rounded-lg transition-colors flex items-center gap-3">
             <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
             <span className="hidden md:block">Quality Gate</span>
@@ -78,6 +83,7 @@ import { Landing } from './pages/Landing';
 import { AgentConsole } from './pages/AgentConsole';
 import { WealthCity } from './pages/WealthCity';
 import { Data } from './pages/Data';
+import { Daily } from './pages/Daily';
 
 export default function App() {
   return (
@@ -91,6 +97,7 @@ export default function App() {
         <Route path="/evals" element={<AppLayout><Evals /></AppLayout>} />
         <Route path="/wealth" element={<AppLayout><WealthCity /></AppLayout>} />
         <Route path="/data" element={<AppLayout><Data /></AppLayout>} />
+        <Route path="/day" element={<AppLayout><Daily /></AppLayout>} />
         <Route path="/" element={<Landing />} />
       </Routes>
     </Router>

@@ -50,6 +50,11 @@ def run_nightly_evals():
         for user in users:
             print(f"[Worker] Evaluating user: {user.email}")
             evaluate_user(user.email)
+            # keep pgvector memory in sync with the user's latest transactions/holdings/loans/goals
+            from finos.agents.memory import index_financial_records
+
+            indexed = index_financial_records(user.email)
+            print(f"[Worker] Indexed {indexed} financial records for {user.email}")
     except Exception as e:
         print(f"[Worker] Error during evaluations: {e}")
     finally:
@@ -62,6 +67,32 @@ def run_nightly_evals():
     print("[Worker] Nightly evaluations completed.")
 
 
+def deliver_due_reminders():
+    """Send every reminder whose due time has passed (Telegram, then email fallback) and mark it delivered."""
+    from finos.companion.service import due_reminders
+    from finos.push.telegram import send_telegram_message
+
+    session = next(get_session())
+    try:
+        for reminder in due_reminders(session):
+            sent = send_telegram_message(f"⏰ Reminder: {reminder.text}")
+            if not sent:
+                try:
+                    from finos.push.email import send_email
+
+                    sent = bool(send_email(reminder.user_id, reminder.user_id, "companion", "FinOS reminder", reminder.text))
+                except Exception as e:
+                    print(f"[Worker] Email fallback failed for reminder {reminder.id}: {e}")
+            if sent:
+                reminder.delivered = True
+                session.add(reminder)
+        session.commit()
+    except Exception as e:
+        print(f"[Worker] Reminder delivery error: {e}")
+    finally:
+        session.close()
+
+
 if __name__ == "__main__":
     import schedule
 
@@ -71,7 +102,8 @@ if __name__ == "__main__":
 
     # Then schedule every night at midnight
     schedule.every().day.at("00:00").do(run_nightly_evals)
+    schedule.every(1).minutes.do(deliver_due_reminders)
 
     while True:
         schedule.run_pending()
-        time.sleep(60)
+        time.sleep(15)

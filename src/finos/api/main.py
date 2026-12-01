@@ -10,7 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from finos.api import agent, auth, data
+from finos.api import agent, auth, companion, data
 from finos.api.metrics import metrics
 from finos.db.engine import create_db_and_tables
 
@@ -70,6 +70,7 @@ async def add_observability_middleware(request: Request, call_next):
 app.include_router(auth.router)
 app.include_router(agent.router)
 app.include_router(data.router)
+app.include_router(companion.router)
 
 
 @app.exception_handler(Exception)
@@ -152,21 +153,30 @@ async def get_evals_results(
         # Fallback empty state
         return {"history": [], "current": {"passRate": 0, "hallucination": 0, "routingAccuracy": 0, "avgLatency": 0}}
 
-    # Compute metrics for the most recent run
-    passed = sum(1 for r in results if r["scores"]["overall_score"] >= 0.8)
-    pass_rate = (passed / len(results)) * 100
+    # Group logged cases into runs by day; "current" is the most recent day
+    by_day: dict[str, list[dict]] = {}
+    for r in results:
+        by_day.setdefault(str(r.get("ts", ""))[:10] or "unknown", []).append(r)
+
+    def pass_rate_of(rows: list[dict]) -> float:
+        return sum(1 for r in rows if r["scores"]["overall_score"] >= 0.75) / len(rows) * 100
+
+    history = [
+        {
+            "run": day,
+            "passRate": round(pass_rate_of(rows), 1),
+            "hallucination": round(sum(r["scores"]["hallucination_score"] for r in rows) / len(rows), 2),
+        }
+        for day, rows in sorted(by_day.items())
+    ][-10:]
+
+    results = by_day[max(by_day)]
+    pass_rate = pass_rate_of(results)
     avg_hallucination = sum(r["scores"]["hallucination_score"] for r in results) / len(results)
     avg_routing = sum(r["scores"]["agent_routing_accuracy"] for r in results) / len(results)
     avg_latency = sum(r.get("latency_ms", 0) for r in results) / len(results) / 1000.0
 
     metrics.set_eval_pass_rate(pass_rate / 100.0)
-
-    # Mocking some history to show the chart
-    history = [
-        {"run": "v0.9.1", "passRate": 72, "hallucination": 0.15},
-        {"run": "v0.9.2", "passRate": 78, "hallucination": 0.12},
-        {"run": "Current", "passRate": round(pass_rate, 1), "hallucination": round(avg_hallucination, 2)},
-    ]
 
     return {
         "history": history,

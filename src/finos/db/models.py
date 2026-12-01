@@ -1,6 +1,6 @@
 """Database models for FinOS."""
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 from sqlmodel import Field, SQLModel
 
@@ -83,4 +83,32 @@ class Goal(SQLModel, table=True):
     target_amount: float
     current_amount: float
     target_date: datetime
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
+class Reminder(SQLModel, table=True):
+    __tablename__ = "reminders"
+    id: int | None = Field(default=None, primary_key=True)
+    user_id: str = Field(index=True)
+    text: str
+    due_at: datetime = Field(index=True)
+    delivered: bool = Field(default=False, index=True)
+    source: str = "api"  # web | telegram | watch | api
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
+class Habit(SQLModel, table=True):
+    __tablename__ = "habits"
+    id: int | None = Field(default=None, primary_key=True)
+    user_id: str = Field(index=True)
+    name: str = Field(index=True)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
+class HabitLog(SQLModel, table=True):
+    __tablename__ = "habit_logs"
+    id: int | None = Field(default=None, primary_key=True)
+    habit_id: int = Field(foreign_key="habits.id", index=True)
+    user_id: str = Field(index=True)
+    logged_on: date = Field(index=True)
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
