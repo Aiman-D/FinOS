@@ -1,11 +1,23 @@
 import csv
 import os
-from datetime import datetime
+from datetime import UTC, datetime
 
 from sqlmodel import Session, select
 
 from finos.db.engine import create_db_and_tables, engine
 from finos.db.models import Goal, Holding, Loan, Transaction
+
+
+def parse_dt(value: str | None) -> datetime:
+    """Parse an ISO date/datetime from the CSVs as timezone-aware UTC (the models reject naive datetimes)."""
+    if not value:
+        return datetime.now(UTC)
+    dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    return dt.replace(tzinfo=UTC) if dt.tzinfo is None else dt.astimezone(UTC)
+
+
+def parse_bool(value: str | None) -> bool:
+    return (value or "").strip().lower() == "true"
 
 
 def load_data():
@@ -39,14 +51,13 @@ def load_data():
             with open(f"{csv_dir}/loans.csv") as f:
                 reader = csv.DictReader(f)
                 for row in reader:
-                    date_val = datetime.fromisoformat(row["next_due"].replace("Z", "+00:00")) if row.get("next_due") else None
                     loan = Loan(
                         user_id=user_id,
                         lender=row["lender"],
                         balance=float(row["outstanding"]),
                         emi=float(row["emi"]),
                         rate=float(row["rate"]),
-                        next_due=date_val or datetime.utcnow(),
+                        next_due=parse_dt(row.get("next_due")),
                     )
                     session.add(loan)
             print("Loaded loans.")
@@ -57,13 +68,12 @@ def load_data():
             with open(f"{csv_dir}/goals.csv") as f:
                 reader = csv.DictReader(f)
                 for row in reader:
-                    date_val = datetime.fromisoformat(row["target_date"].replace("Z", "+00:00")) if row.get("target_date") else None
                     goal = Goal(
                         user_id=user_id,
                         name=row["name"],
                         target_amount=float(row["target_amount"]),
                         current_amount=float(row["current_saved"]),
-                        target_date=date_val or datetime.utcnow(),
+                        target_date=parse_dt(row.get("target_date")),
                     )
                     session.add(goal)
             print("Loaded goals.")
@@ -74,15 +84,19 @@ def load_data():
             with open(f"{csv_dir}/transactions.csv") as f:
                 reader = csv.DictReader(f)
                 for row in reader:
-                    date_val = datetime.fromisoformat(row["ts"].replace("Z", "+00:00"))
+                    amount = float(row["amount"])
+                    # The CSV is a bank feed: debits are negative, credits (salary) positive. The transactions
+                    # table holds spend as positive amounts, like expenses logged through the companion.
+                    if amount >= 0:
+                        continue
                     txn = Transaction(
                         user_id=user_id,
-                        date=date_val,
+                        date=parse_dt(row["ts"]),
                         merchant=row["merchant"],
                         category=row["category"],
-                        amount=float(row["amount"]),
-                        is_recurring=row.get("is_recurring", "False") == "True",
-                        is_anomaly=row.get("is_anomaly", "False") == "True",
+                        amount=-amount,
+                        is_recurring=parse_bool(row.get("is_recurring")),
+                        is_anomaly=parse_bool(row.get("is_anomaly")),
                         anomaly_score=float(row["anomaly_score"]) if row.get("anomaly_score") else None,
                     )
                     session.add(txn)
