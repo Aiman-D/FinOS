@@ -2,7 +2,10 @@
 
 from datetime import UTC, datetime, timedelta
 
+import jwt
 import pytest
+from mcp.server.auth.middleware.auth_context import auth_context_var
+from mcp.server.auth.middleware.bearer_auth import AuthenticatedUser
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 from sqlmodel import Session, SQLModel, create_engine, select
@@ -164,3 +167,78 @@ async def test_log_habit_streak(db):
 async def test_invalid_arguments_are_rejected(db):
     with pytest.raises(ToolError, match="greater than 0"):
         await server.mcp.call_tool("log_expense", {"amount": -5, "merchant": "x"})
+
+
+# ------------------------------------------------------------------ tool groups
+
+
+async def test_tool_groups_limit_registered_tools():
+    small = server.create_server("portfolio, spend")
+    names = {t.name for t in await small.list_tools()}
+    assert "get_holdings" in names and "find_subscriptions" in names
+    assert not names & {"get_loans", "compare_tax_regimes", "log_expense", "search_policy_docs"}
+
+
+async def test_every_tool_belongs_to_exactly_one_group():
+    per_group = [len(await server.create_server(g).list_tools()) for g in server.TOOL_GROUPS]
+    assert all(per_group) and sum(per_group) == len(await server.mcp.list_tools())
+
+
+def test_parse_tool_groups():
+    assert server.parse_tool_groups("") == server.TOOL_GROUPS
+    assert server.parse_tool_groups("all") == server.TOOL_GROUPS
+    assert server.parse_tool_groups(" Spend,portfolio ") == ("portfolio", "spend")
+    with pytest.raises(ValueError, match="crypto"):
+        server.parse_tool_groups("portfolio,crypto")
+
+
+def test_cli_rejects_unknown_group():
+    with pytest.raises(SystemExit):
+        server.main(["--tools", "crypto"])
+
+
+# ------------------------------------------------------------------- HTTP auth
+
+SECRET = "test-secret-that-is-at-least-32-bytes-long"
+
+
+def make_token(sub: str | None = USER, secret: str = SECRET, expires_in: int = 3600) -> str:
+    claims = {"exp": NOW + timedelta(seconds=expires_in)}
+    if sub is not None:
+        claims["sub"] = sub
+    return jwt.encode(claims, secret, algorithm="HS256")
+
+
+async def test_verifier_accepts_finos_tokens():
+    token = await server.FinOSTokenVerifier(SECRET).verify_token(make_token())
+    assert token is not None and token.subject == USER
+
+
+@pytest.mark.parametrize("bad", [make_token(secret="a-different-secret-also-32-bytes-long"), make_token(expires_in=-60), make_token(sub=None), "not-a-jwt"])
+async def test_verifier_rejects_bad_tokens(bad):
+    assert await server.FinOSTokenVerifier(SECRET).verify_token(bad) is None
+
+
+async def test_user_comes_from_token_over_http(db, monkeypatch):
+    monkeypatch.setattr(server, "_auth_required", True)
+    token = await server.FinOSTokenVerifier(SECRET).verify_token(make_token("someone-else"))
+    reset = auth_context_var.set(AuthenticatedUser(token))
+    try:
+        assert server.user_id() == "someone-else"
+        out = await call("get_holdings")
+        assert [h["ticker"] for h in out["result"]] == ["INFY"]
+    finally:
+        auth_context_var.reset(reset)
+
+
+async def test_http_mode_without_token_is_refused(monkeypatch):
+    monkeypatch.setattr(server, "_auth_required", True)
+    with pytest.raises(ToolError, match="Not authenticated"):
+        server.user_id()
+
+
+def test_http_refuses_public_host_with_default_secret(monkeypatch):
+    monkeypatch.setattr("finos.api.auth.settings.jwt_secret", server.DEV_JWT_SECRET)
+    monkeypatch.setattr("finos.mcp.server.db.create_db_and_tables", lambda: None)
+    with pytest.raises(SystemExit):
+        server.main(["--http", "--host", "0.0.0.0"])
